@@ -435,6 +435,7 @@ int ship_bin_kind(CPU *c);
 void ship_bin_tick(CPU *c);
 void p2_menu_vram_keep(void);                         /* p2.c: the storage menus' corner of VRAM outside */
 void p2_menu_vram_back(void);
+void edge_fill(CPU *c);                                /* widescreen: the ground past the area's edge */
 uint32_t sprite_spot_z(uint32_t z, uint32_t actor);    /* ... the yellow sprite off the chair */
 void p2_tick_end(void);
 int p2_faint_skipped(void);

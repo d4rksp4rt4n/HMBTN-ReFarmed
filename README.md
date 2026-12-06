@@ -327,6 +327,7 @@ what was learned about the game while making them: [docs/GRAPHICS.md](docs/GRAPH
 |  | `perspective` | `1` | `1` = perspective-correct textures (needs `pgxp`) |
 |  | `truecolor` | `1` | `1` = true colour: the lighting on 3D models is shaded in 8 bits a channel, smooth instead of in 5-bit steps and not dithered ([true colour](docs/GRAPHICS.md#true-colour-truecolor)); `0` = as the console (needs `upscale` 2+) |
 |  | `widescreen` | `16:9` | `off`, `16:9`, `16:10` or `21:9`: wider 3D view; with `upscale` 2+ the HUD and 2D objects keep their shape and the title screen and menus fill the screen |
+|  | `edgefill` | `1` | with `widescreen`: the ground at the edge of the farm, the roads and the town is repeated past it, so the corners of the wider view show ground instead of black ([details](docs/GRAPHICS.md#widescreen)); `0` = black past the edge; recordings and co-op carry it |
 |  | `interp` | `1` | `1` = 60 fps camera: the camera and the 3D scenery move every VBlank while the game runs at 30 (needs `pgxp`; 3 extra CPU threads, shows 30 pictures a second where the PC can't keep up) |
 |  | `texturepack` | `0` | `1` = draw 2D sprites (people, animals, field objects, text, HUD) with the replacement images in `textures/` next to the game ([texture packs](docs/GRAPHICS.md#texture-packs); needs `upscale` 2+) |
 |  | `portraits` | `0` | `1` = draw the dialogue portraits with the redrawn images in `textures/portraits/` (same format as a texture pack, switched on and off on its own; needs `upscale` 2+; the launcher downloads them the first time) |
@@ -363,7 +364,7 @@ what was learned about the game while making them: [docs/GRAPHICS.md](docs/GRAPH
 | `[launcher]` | `language` |  | the launcher's language, `en`, `pt` or `es` (its flags set it); not set: the system's |
 
 Command line options: `--fullscreen`, `--no-vsync`, `--scale N`, `--scaling MODE`, `--renderer cpu|vulkan`, `--upscale N`,
-`--drawthreads N`, `--pgxp`, `--crackfix`, `--no-smoothshading`, `--perspective`, `--no-sprite-depth`, `--widescreen W:H`,
+`--drawthreads N`, `--pgxp`, `--crackfix`, `--no-smoothshading`, `--perspective`, `--no-sprite-depth`, `--widescreen W:H`, `--no-edgefill`,
 `--interp` / `--no-interp`, `--texturepack` / `--no-texturepack`, `--portraits` / `--no-portraits`,
 `--buttonprompts classic|ps|xbox|pc`, `--dumptextures`, `--texturepack3d` / `--no-texturepack3d`, `--dumptextures3d`, `--fastcd`, `--no-autoslot`, `--card N`, `--overclock N`, `--savedir DIR`,
 `--p2`, `--split`, `--p2view-upscale N`, `--host [PORT]`, `--join ADDRESS[:PORT]`, `--netdelay N`,

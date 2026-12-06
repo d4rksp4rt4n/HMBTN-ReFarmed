@@ -2,7 +2,7 @@
 
 What was added on top of the original-accurate renderer, how it works, and what was learned
 about the game along the way. All of it is optional (see the `[video]` settings in the
-[README](../README.md#configuration) or the launcher), and apart from widescreen and precise
+[README](../README.md#configuration) or the launcher), and apart from widescreen (with its edge fill) and precise
 culling none of it changes what the game itself sees: with every other option on, RAM and VRAM stay
 bit-identical to a plain run (checked at several frames of a recorded play session).
 
@@ -18,6 +18,7 @@ bit-identical to a plain run (checked at several frames of a recorded play sessi
 | `perspective = 1` | perspective-correct textures (no warping on large polygons) | pgxp |
 | `truecolor = 0` | shading in the console's 15-bit colour, in steps (on: 8 bits a channel, smooth; see "True colour" below) | upscale 2+ |
 | `widescreen = 16:9` | wider 3D view (also `16:10`, `21:9`) | upscale 2+ for 2D objects |
+| `edgefill = 0` | turns off the ground carried on past the edge of the area (on with widescreen): black corners there | widescreen |
 | `scaling = sharp-bilinear` | sharp pixels that stay even at any window size | |
 | `texturepack = 1` | 2D sprites drawn with replacement images from `textures/` | upscale 2+ |
 | `portraits = 1` | Dialogue portraits drawn with redrawn images from `textures/portraits/`, on and off apart from `texturepack` | upscale 2+ |
@@ -383,11 +384,46 @@ so a save state made before works the same. In 8 scripted walks around the summi
 the clear colour is left in the upper half of the sides; with Vulkan the time is the same, and
 the CPU renderer at x4 takes 2–3% longer there, for the corners it now draws.
 
-What remains black at the sides is the edge of the map (past the town wall, beyond the
-ground at the farm exit), which a 4:3 camera never shows; the black areas stay the same with
-the side planes opened all the way. The game draws more, but it doesn't slow down: it flips
-the same number of frames (30 per second) at 4:3, 16:9 and 21:9 on the farm and through the
-village tour.
+The game draws more, but it doesn't slow down: it flips the same number of frames (30 per
+second) at 4:3, 16:9 and 21:9 on the farm and through the village tour.
+
+**Finding: black corners where the area ends.** What remained black at the sides (besides the
+summit's sky, above) was the edge of the area (the farm's south bank, the road from the farm, the
+town's ends), which a 4:3 camera never shows: the camera stops where a 4:3 view stays inside the
+area. It isn't culling: with the parts'
+test (8001C1C0) always passing, the black pixels are the same, one for one. The area's ground is
+one model (80128818) whose objects are the cells of a grid of 1600 (x, z), and past the last cell
+there is nothing to draw.
+
+**Fix: the ground carried on (`edgefill`, on with widescreen; runtime/edgefill.c).** Once the
+model renderer has drawn the area (a site hook before its last call, 8001C194), the ground of
+each column of cells at the edge is drawn again outside it, one, two, ... cells out (and
+diagonally from the corners), where the area has no ground of its own: through the game's own
+object renderer 8001C37C, one polygon at a time, with the GTE translation moved by the shift, so
+the copies are sorted, PGXP-precise, depth-tested and get in-between pictures like the rest.
+- Ground is a polygon at most 45° steep, with no such polygon under its middle and at most 600
+  above the column's lowest: grass, roads, water and banks, not walls, fences, lamp posts, hedge
+  tops or roofs (a first try copying whole cells repeated lamps, hedges and a house). Worked out
+  once per area, which is known by a hash of its objects (every area loads at the same address).
+- A copy is raised or lowered by the rise across its column (up to 400 a cell), so it meets a raised
+  edge, such as the bank along the farm's south side, instead of leaving a black step under it.
+- Only copies whose box can be in the widened picture, one per spot of the grid, nearest first.
+- The game's primitive buffer (96,000 bytes a frame, at +292 of the drawing set *8005E3C0, next
+  free byte at +280) has no check of its own: the copies stop 16,000 bytes short of its end. The
+  area takes 27 to 52 KB, and the rest of the frame only a few hundred bytes (sprites and the HUD
+  are built elsewhere).
+- Only in the open-air areas (the area's kind, 800A0466: the farm, the road from it, the village
+  and the Poultry Farm, the way up the mountain, the town's streets, Rose Square): copies of a
+  room's floor would show outside its walls. Areas not seen yet are left as they were.
+- No game time is counted, and the registers, the GTE, the polygon count (gp+628) and the stack
+  words it uses are put back: only the primitive buffer and the ordering table differ, so the
+  game plays the same (a replay with it stays in step, the 4:3 middle of the picture unchanged),
+  but recordings and co-op carry `edgefill`, and recordings made before it replay without it.
+
+Replaying a 21:9 recording through the farm, the road, the village, Rose Square and the town at
+upscale 4: outdoor pictures with black at the sides went from 82 of 148 to 27, and the black share
+of the side strips from 2% to 0.2%. What's left is a hole inside a cell (the town's east end has
+ground on part of a cell only) and slivers.
 
 ## Frame interpolation (in-between pictures)
 
