@@ -645,11 +645,15 @@ static int area_picture_mixed(int16_t item) {
     return 0;
 }
 
+/* the rucksack's piles (pictures_balance) load a picture more: always from the disc (on the farm,
+ * the corn's copy is the corn plant of the field) */
+static int picture_from_disc_now;
+
 /* entry of 800D688C (a0 = the item): 1 = answer "no copy here" */
 int item_picture_from_disc(CPU *c) {
     if (c->r[31] != PICTURE_CALLER) return 0;
     int16_t item = (int16_t)c->r[4];
-    return item == 235 || area_picture_mixed(item);
+    return picture_from_disc_now || item == 235 || area_picture_mixed(item);
 }
 
 /* Bulk food (bulkfood): a thing on a shop's shelf is taken in the hands and 8011C298 asks whether to
@@ -1134,7 +1138,9 @@ static void pictures_balance(CPU *c) {
                 if (!out) break;
                 game_call(c, PICTURE_OUT, (uint32_t)(int32_t)out, 0, 0, 0);
             }
+            picture_from_disc_now = 1;
             game_call(c, ITEM_PICTURE, (uint32_t)(int32_t)ids[k], 0, 0, 0);
+            picture_from_disc_now = 0;
         }
     }
 }
