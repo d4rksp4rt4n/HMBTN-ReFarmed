@@ -847,6 +847,10 @@ UI = {
         "compiler of Apple's command line tools and SDL2 from Homebrew.",
         'pak': 'Data pack', 'pak_d': "Also copies the game's data into HarvestMoonBTN.pak: the disc image is not "
         'needed afterwards.',
+        'build_auto': 'Build after an update', 'build_auto_d': 'When the launcher updates itself, it builds the '
+        'game again right away. Off: it only tells you, so you can turn on the new options first (they do not '
+        'need a build; only the language and the data pack do) and build when you want.',
+        'build_later': 'Launcher updated: build the game (Build from my disc) to get what is new.',
         'build_btn': 'Build the game', 'building': 'Building... (this takes a few minutes)',
         'built': 'Done: the game is ready.', 'build_failed': 'The build stopped: the last lines above say why.',
         'need_cue': 'Choose your disc image (.cue or .bin) first.',
@@ -976,6 +980,10 @@ UI = {
         'compilador das ferramentas de linha de comando da Apple e o SDL2 do Homebrew.',
         'pak': 'Pacote de dados', 'pak_d': 'Também copia os dados do jogo para HarvestMoonBTN.pak: depois a imagem '
         'do disco não é mais necessária.',
+        'build_auto': 'Montar depois de atualizar', 'build_auto_d': 'Quando o launcher se atualiza, ele monta o '
+        'jogo de novo na hora. Desligado: só avisa, para você ligar as opções novas antes (elas não precisam de '
+        'montagem; só o idioma e o pacote de dados precisam) e montar quando quiser.',
+        'build_later': 'Launcher atualizado: monte o jogo (Montar do meu disco) para ter as novidades.',
         'build_btn': 'Montar o jogo', 'building': 'Montando... (leva alguns minutos)',
         'built': 'Pronto: o jogo está montado.', 'build_failed': 'A montagem parou: as últimas linhas acima dizem por quê.',
         'need_cue': 'Escolha primeiro a imagem do disco (.cue ou .bin).',
@@ -1106,6 +1114,10 @@ UI = {
         'Usa el compilador de las herramientas de línea de comandos de Apple y el SDL2 de Homebrew.',
         'pak': 'Paquete de datos', 'pak_d': 'También copia los datos del juego a HarvestMoonBTN.pak: después la '
         'imagen del disco ya no hace falta.',
+        'build_auto': 'Crear tras actualizar', 'build_auto_d': 'Cuando el launcher se actualiza, crea el juego de '
+        'nuevo enseguida. Apagado: solo avisa, para que actives antes las opciones nuevas (no necesitan crear el '
+        'juego; solo el idioma y el paquete de datos) y lo crees cuando quieras.',
+        'build_later': 'Launcher actualizado: crea el juego (Crear desde mi disco) para tener las novedades.',
         'build_btn': 'Crear el juego', 'building': 'Creando... (tarda unos minutos)',
         'built': 'Listo: el juego está creado.', 'build_failed': 'La creación se detuvo: las últimas líneas de '
         'arriba dicen por qué.',
@@ -1683,6 +1695,9 @@ def main():
     live = '--live' in sys.argv
     # --after-update: a new Launcher.exe just replaced the old one, and rebuilds the game with its sources
     rebuild = '--after-update' in sys.argv and bool(SRC) and os.path.exists(EXE)
+    # [launcher] build_auto=0: after an update it only says so, and opens where it would without one
+    later = rebuild and loaded.get('build_auto') == '0'
+    rebuild = rebuild and not later
     first = sys.argv[sys.argv.index('--page') + 1] if '--page' in sys.argv[:-1] else \
         'build' if SRC and (rebuild or not os.path.exists(EXE)) else 'start'
     if APP:
@@ -2477,6 +2492,7 @@ def main():
         c = card(parent)
         option_row(c, 'disc', 'file', *TEXT[state['lang']]['disc'], True)
         option_row(c, 'build_pak', 'bool', T('pak'), T('pak_d'), False)
+        option_row(c, 'build_auto', 'bool', T('build_auto'), T('build_auto_d'), False)
         lang = game_lang()
         if lang:
             tk.Label(c, text=T('built_lang') % T('lang_' + lang), font=F['s'], bg=CARD, fg=OK,
@@ -2897,21 +2913,29 @@ def main():
     vars_['build_pak'] = tk.StringVar(value=loaded.get('build_pak') if loaded.get('build_pak') in ('0', '1') else
                                       '1' if os.path.exists(os.path.join(HERE, 'HarvestMoonBTN.pak')) else '0')
 
-    def keep_pak(*_):
-        nonlocal text
-        try:
-            if os.path.exists(INI):
-                text = open(INI, encoding='utf-8').read()
-            text = set_ini(text, 'launcher', 'build_pak', val('build_pak'))
-            with open(INI, 'w', encoding='utf-8') as f:
-                f.write(text)
-            loaded['build_pak'] = val('build_pak')
-        except Exception:
-            pass
-    vars_['build_pak'].trace_add('write', keep_pak)
+    # on unless turned off (the build after an update; kept in [launcher] too)
+    vars_['build_auto'] = tk.StringVar(value='0' if loaded.get('build_auto') == '0' else '1')
+
+    def keep_launcher(key):
+        def keep(*_):
+            nonlocal text
+            try:
+                if os.path.exists(INI):
+                    text = open(INI, encoding='utf-8').read()
+                text = set_ini(text, 'launcher', key, val(key))
+                with open(INI, 'w', encoding='utf-8') as f:
+                    f.write(text)
+                loaded[key] = val(key)
+            except Exception:
+                pass
+        return keep
+    for key in ('build_pak', 'build_auto'):
+        vars_[key].trace_add('write', keep_launcher(key))
     build()
     if rebuild:
         start_build()
+    elif later:     # said once, over the window (the footer's note is cleared by the first change)
+        root.after(400, lambda: messagebox.showinfo('Harvest Moon', T('build_later')))
     elif getattr(sys, 'frozen', False) and (APP or not IS_MAC) and not live and os.environ.get('RECOMPLAUNCHER') != '1':
         check_updates()     # only an exe or a .app can replace itself; RecompLauncher brings its own
     check_portraits()
