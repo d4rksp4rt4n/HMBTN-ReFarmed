@@ -46,6 +46,7 @@
 #define MENU_TEXT 0x8002261Cu
 #define MENU_PLACE 0x800F82FCu
 #define ITEMS_TEXT 890
+#define TEXT_NO 0x8005E5A8u         /* the loaded text's number (gp+820) */
 #define HAND 0x8Au                  /* the player's struct: the item in the hands */
 #define PLAYER_FLAGS 0x6Cu
 #define BUSY (0x50u | 0x40u | 0x00800000u)  /* in an action, throwing, led */
@@ -61,6 +62,8 @@
 #define B_OPEN (B_SHARED_END)       /* halfword: the bin's menu is up */
 #define B_STASH (B_SHARED_END + 4)  /* the cabinet while it is */
 #define B_END (B_STASH + CABINET_PLACES * 6)
+#define B_TITLE B_END              /* the menu's title, the bin's name in the game's glyphs */
+#define B_TITLE_N 24u
 #define STACK_MOST 99
 #define BIN_LOOK 6                  /* the X looks up to three times as far for a bin (halves of its step) */
 #define BIN_HIGH 300                /* from above the bin's top */
@@ -200,6 +203,26 @@ int ship_bin_open(CPU *c) {
     call(c, MENU_TEXT, 3, ITEMS_TEXT);
     MEM_W32(MENU_FLAGS, MEM_R32(MENU_FLAGS) | 0x18000000u);
     return 1;
+}
+
+/* the storage menu's title (800F79A8, a3 for 800F8C1C: the cabinet's name in the game's table):
+ * with the bin's menu up, the bin's name */
+uint32_t shipbin_title(uint32_t a3) {
+    if (!MEM_R16(B_OPEN)) return a3;
+    static const char *const name[6] = { "Shipping Bin", "Caixa de envio", "Kotak Kirim", "Shipping Bin",
+                                         "Caja de envío", "しゅっかばこ" };
+    text_write(B_TITLE, B_TITLE_N, name[g_game_lang >= 0 && g_game_lang < 6 ? g_game_lang : 0]);
+    return B_TITLE;
+}
+
+/* a text was loaded (80022A94): with the bin's menu up, the question under it (the cabinet's, 890)
+ * asks about the bin */
+void shipbin_text_loaded(void) {
+    if (!MEM_R16(B_OPEN) || MEM_R32(TEXT_NO) != ITEMS_TEXT) return;
+    static const char *const ask[6] = { "I wonder what's in the\nshipping bin?", "O que tem na caixa de envio?",
+                                        "Apa isi kotak kirim ini?", "Was ist wohl in der\nVersandkiste?",
+                                        "¿Qué hay en la caja de envío?", "しゅっかばこに なにが あるかな?" };
+    text_put_own(ask[g_game_lang >= 0 && g_game_lang < 6 ? g_game_lang : 0]);
 }
 
 /* entry of 800F7D34 (a0 / a2 the slot and page moved from, a1 / a3 to; slots 9-16 the storage's

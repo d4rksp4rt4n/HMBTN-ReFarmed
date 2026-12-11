@@ -731,7 +731,7 @@ MODULE_ENTRY_HOOKS['GF_FARM'][0x801105C8] = 'sprite_pick_from(c);'  # a sprite p
 MODULE_ENTRY_HOOKS['GF_FARM'][0x80110658] = 'if (sprite_pick_bed(c)) return;'  # ... the nearest
 MODULE_ENTRY_HOOKS['GF_FARM'][0x801103E8] = 'sprite_face_bed(c);'  # a sprite waters the bed ahead ...
 MODULE_ENTRY_HOOKS['GF_FARM'][0x8011031C] = 'sprite_face_bed(c);'  # ... or harvests it: facing it
-SITE_HOOKS[0x80022A94] = 'sprite_text_loaded(); build_text_loaded(); birthday_text_loaded(); outfit_text_loaded(); fridge_text_loaded();'
+SITE_HOOKS[0x80022A94] = 'sprite_text_loaded(); build_text_loaded(); birthday_text_loaded(); outfit_text_loaded(); fridge_text_loaded(); shipbin_text_loaded();'
 ENTRY_HOOKS[0x80022B98] = 'sprite_text_tick(c); outfit_text_tick(c);'
 SITE_HOOKS[0x80022CDC] = 'sprite_menu_answered(c, R[4]); build_menu_answered(R[4]); outfit_menu_answered(c, R[4]);'   # a menu's answer, just stored at gp+836
 # The carpenter's building order (buildorder, runtime/buildorder.c; site hooks run after their
@@ -813,6 +813,7 @@ MODULE_SITE_HOOKS['GF_FARM'].update({0x800F8974: 'egg_mark_menu(c);', 0x800FB5B0
 MODULE_SITE_HOOKS['GF_FARM'].update({0x800F7A04: 'R[4] = fridge_menu_places(R[4]);',
                                      0x800F79BC: 'R[5] = fridge_menu_places(R[5]);',   # the pages' count drawn (800F8B4C)
                                      0x800F7A2C: 'R[7] = fridge_menu_page(R[19], R[7]);',
+                                     0x800F79A8: 'R[7] = shipbin_title(R[7]);',   # the title (800F8C1C's a3), shipbin.c
                                      0x800F83E4: 'R[2] = fridge_menu_place(R[2]);',
                                      0x800F7D04: 'fridge_menu_tidied();',
                                      0x80101F78: 'R[2] = fridge_cook_tab_ok(R[2]);',

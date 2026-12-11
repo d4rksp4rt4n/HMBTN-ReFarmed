@@ -270,8 +270,10 @@ int fridge_phone_buy(CPU *c) {
 
 /* -- the texts -- */
 
+static uint32_t put_base = TEXT_BUF, put_max = TEXT_MAX;
+
 static uint32_t put(uint32_t at, uint16_t h) {
-    if (at < TEXT_MAX) MEM_W16(TEXT_BUF + at * 2, h);
+    if (at < put_max) MEM_W16(put_base + at * 2, h);
     return at + 1;
 }
 
@@ -307,6 +309,19 @@ static uint32_t words_at(void) {
     }
     return at;
 }
+
+/* the port's own words, in the game's glyphs, at addr (up to max halfwords with the 0xFFFF end) */
+void text_write(uint32_t addr, uint32_t max, const char *s) {
+    put_base = addr;
+    put_max = max - 1u;
+    uint32_t at = put_words(0, s);
+    MEM_W16(addr + (at < max ? at : max - 1u) * 2u, 0xFFFF);
+    put_base = TEXT_BUF;
+    put_max = TEXT_MAX;
+}
+
+/* the port's own words in place of the text just loaded, its window's codes kept */
+void text_put_own(const char *s) { put(put_words(words_at(), s), 0xFFFF); }
 
 /* the delivery's words: 880 the first thing's, 881 said after each, 882.. the others' */
 static uint32_t zack_text_no(int n) { return n == 0 ? ZACK_TEXT : ZACK_TEXT + 1u + (uint32_t)n; }

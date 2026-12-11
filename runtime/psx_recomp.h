@@ -410,6 +410,10 @@ uint32_t fridge_phone_pick(uint32_t v);
 uint32_t fridge_phone_text(uint32_t a0, uint32_t s1);
 int fridge_phone_buy(CPU *c);
 void fridge_text_loaded(void);
+void text_write(uint32_t addr, uint32_t max, const char *s);   /* fridge.c: the port's words in the game's glyphs */
+uint32_t shipbin_title(uint32_t a3);     /* shipbin.c: the storage menu's title, the bin's name */
+void text_put_own(const char *s);       /* fridge.c: the port's words over the text just loaded */
+void shipbin_text_loaded(void);         /* shipbin.c: the bin's question over the cabinet's */
 int fridge_zack_new(CPU *c);
 int fridge_zack_cond(CPU *c);
 void fridge_zack_start(uint32_t ev);
