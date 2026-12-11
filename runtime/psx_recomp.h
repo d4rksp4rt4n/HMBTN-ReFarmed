@@ -381,6 +381,13 @@ int bag_stack_move(CPU *c);
 uint32_t bag_stack_menu_number(uint32_t kind, uint32_t e);
 int bag_stack_window(CPU *c);
 uint32_t bag_stack_window_number(uint32_t kind, uint32_t e);
+int pile_amount_input(CPU *c);                         /* how many of a pile (pileamount) */
+void pile_amount_draw(CPU *c);
+int pile_amount_number(CPU *c);
+void pile_window_input(CPU *c);
+void pile_window_restore(void);
+void pile_window_draw(CPU *c);
+int ship_bin_refuses(CPU *c, int32_t fs, int32_t ts, int32_t fp, int32_t tp);
 void x_look_end(void);
 int door_reach(CPU *c);                                /* X doors taken from wider (doorreach) */
 int door_box(uint32_t e, int32_t box[4]);              /* a door event's box, wider with doorreach */

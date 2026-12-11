@@ -376,7 +376,7 @@ what was learned about the game while making them: [docs/GRAPHICS.md](docs/GRAPH
 |  | `friendpage` | `0` | one more page in the START menu (Left / Right): the town's 32 people with their hearts (the bachelorettes in their heart colour); a speech bubble / a gift by the hearts of whoever you talked to / gave a gift to today; Up / Down pick one: their portrait (redrawn with `portraits`), a tick for talked / gift today and their points (a bachelorette's love, the others' friendship: 25 a heart); `0` = original |
 |  | `birthdays` | `0` | the calendar in your house marks the birthdays of the town's people (and the Harvest Sprites) with a heart, and X on the day says whose; `0` = original |
 |  | `jukebox` | `0` | the farm's music, chosen in the overlay (F7), which saves it here: `1`-`4` spring, summer, autumn, winter, `22` a rainy day; festivals and storms keep theirs; `0` = the game's own |
-|  | `earlycabinet`, `cropwalk`, `runthrough`, `nowilddog`, `bellherd`, `doorreach`, `eggreach`, `animalmarks`, `mailmark`, `clock24`, `tvmark`, `eggmarks`, `randomnames`, `staminabar`, `bulkfood`, `bagstack`, `shipopen`, `outfitshop`, `bigfridge` | `0` | the mods, see [Mods and cheats](#mods-and-cheats) |
+|  | `earlycabinet`, `cropwalk`, `runthrough`, `nowilddog`, `bellherd`, `doorreach`, `eggreach`, `animalmarks`, `mailmark`, `clock24`, `tvmark`, `eggmarks`, `randomnames`, `staminabar`, `bulkfood`, `bagstack`, `pileamount`, `shipopen`, `outfitshop`, `bigfridge` | `0` | the mods, see [Mods and cheats](#mods-and-cheats) |
 |  | `split` | `0` | `1` = farmer 2 can go into buildings alone (online co-op only, experimental), see [Co-op](#co-op) |
 |  | `record` | `0` | `1` = record every session to `recordings/` (button presses and the memory card at the start), to replay a problem exactly |
 | `[cheats]` | `cheat_money`, `cheat_stamina`, `cheat_clock`, `cheat_bag`, `cheat_items`, `cheat_tools` | `0` | see [Mods and cheats](#mods-and-cheats) |
@@ -459,6 +459,7 @@ plays. All are off by default; in online co-op the host's choice counts.
 | `staminabar` | Stamina under the clock: a window under the clock shows your stamina (S) and tiredness (F), which the game never shows |
 | `bulkfood` | Buy food in bulk: at a shop shelf you choose how many: one stays in your hands, the rest go to the rucksack and then the fridge |
 | `bagstack` | Items pile up in the rucksack: up to 99 of the same item in one place, as in the cabinet and the fridge. R2 puts what you hold on its pile and takes them out one at a time; from the cabinet or the fridge a pile comes whole. The piles are saved as they are: put them away before turning this off (without it, what leaves a pile through your hands counts as one) |
+| `pileamount` | With `bagstack`: X on a pile held in the cabinet, the fridge, the shipping bin or the rucksack's window (Triangle) asks how many go (to the rucksack, back to the storage or to another place of the rucksack). Up / down one more or less, right / left ten, X moves them, Circle goes back; the numbers show what each place will hold. |
 
 Two bugs of the original are always fixed: the farm score now reaches 100% (Power Berries and
 the Mystic Berry were never counted), and the hothouse eggplant has the right colours when carried.

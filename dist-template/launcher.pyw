@@ -125,6 +125,7 @@ OPTIONS = [
     ('mods', 'behaviour', 'staminabar', 'bool'),
     ('mods', 'behaviour', 'bulkfood', 'bool'),
     ('mods', 'behaviour', 'bagstack', 'bool'),
+    ('mods', 'behaviour', 'pileamount', 'bool'),
     ('mods', 'behaviour', 'outfitshop', 'bool'),
     ('mods', 'behaviour', 'spritehire', 'bool'),
     ('mods', 'behaviour', 'spritespeed', 'choice:1|2|3|4|5|6'),
@@ -183,7 +184,7 @@ OPTION_GROUPS = {
     'mods': [('g_hud', False, ['staminabar', 'clock24', 'animalmarks', 'mailmark', 'tvmark', 'eggmarks', 'friendpage', 'birthdays']),
              ('g_farm', False, ['cropwalk', 'buildorder', 'sturdygreenhouse', 'biggreenhouse']),
              ('g_animals', False, ['bellherd', 'runthrough', 'nowilddog', 'spritehire', 'spritespeed']),
-             ('g_daily', False, ['earlycabinet', 'bulkfood', 'bagstack', 'doorreach', 'eggreach', 'shipopen', 'randomnames', 'outfitshop', 'bigfridge'])],
+             ('g_daily', False, ['earlycabinet', 'bulkfood', 'bagstack', 'pileamount', 'doorreach', 'eggreach', 'shipopen', 'randomnames', 'outfitshop', 'bigfridge'])],
     'keyboard': [('g_' + g, True, ['key_' + b for b in keys] + (['key_screenshot'] if g == 'menu' else []))
                  for g, keys in _PAD_GROUPS],
     'controller': [('g_' + g, False, ['pad_' + b for b in keys]) for g, keys in _PAD_GROUPS]
@@ -326,6 +327,7 @@ REQUIRES = {
     'texturepack3d': (lambda v: _up2(v) and v('pgxp') == '1', 'need_pgxp'),
     'dumptextures3d': (lambda v: _up2(v) and v('pgxp') == '1', 'need_pgxp'),
     'spritespeed': (lambda v: v('spritehire') == '1', 'need_spritehire'),
+    'pileamount': (lambda v: v('bagstack') == '1', 'need_bagstack'),
 }
 
 # option -> (title, explanation)
@@ -410,6 +412,7 @@ TEXT = {
                      'time; from the cabinet or the fridge a pile comes whole. Before turning this off, put the '
                      'piles away in the cabinet or the fridge: without it, what leaves a pile of the rucksack '
                      'through your hands counts as one.'),
+        'pileamount': ('Choose how many of a pile', "Choose how many items of a pile to move instead of the whole pile: in the cabinet, the fridge, the shipping bin and the rucksack's window (Triangle).\nHow: pick up the pile with X, move the cursor to where it goes and press X again. A number appears:\n  Up / Down: 1 more / 1 less\n  Right / Left: 10 more / 10 less\n  X: moves that many\n  Circle: gives up (the pile stays picked up)\nThe place it goes to shows how many it will hold; the pile shows how many stay. It starts at the most: X twice still moves the whole pile. The tool chest has no piles. Needs \"Items pile up in the rucksack\"."),
         'spritehire': ('Hire the sprites through the Chef', 'The Chef asks how many of the free sprites go '
                        'and for how long: 1 week (200G each) or 30 days (450G each). Talk to a hired sprite to change its '
                        'see how many are at each job and pick, with left or right, what to do (a job, renew for 1 week or 30 days, or dismiss) and how many of them (e.g. 3 watering, 2 harvesting, 2 with the animals). Sprites also work in spring, faster (see their speed), with their skills at the highest.'),
@@ -547,6 +550,7 @@ TEXT = {
                      'e na geladeira. O R2 põe o que está na mão na pilha e tira um de cada vez; do armário ou da '
                      'geladeira a pilha vem inteira. Antes de desligar, guarde as pilhas no armário ou na '
                      'geladeira: sem a opção, o que sai de uma pilha da mochila pela mão conta como um só.'),
+        'pileamount': ('Escolher quantos da pilha', "Escolha quantos itens de uma pilha mover, em vez de levar a pilha inteira: no armário, na geladeira, na caixa de envio e na janela da mochila (Triângulo).\nComo: pegue a pilha com X, leve o cursor até onde ela vai e aperte X de novo. Aparece um número:\n  Cima / Baixo: 1 a mais / 1 a menos\n  Direita / Esquerda: 10 a mais / 10 a menos\n  X: move essa quantidade\n  Círculo: desiste (a pilha continua pega)\nO lugar de destino mostra com quantos vai ficar; a pilha mostra quantos sobram. Começa no máximo: X duas vezes ainda leva tudo. O baú de ferramentas não tem pilhas. Precisa de \"Itens empilham na mochila\"."),
         'spritehire': ('Contratar os duendes pelo Chef', 'O Chef pergunta quantos dos duendes livres vão e por '
                        'quanto tempo: 1 semana (200G cada) ou 30 dias (450G cada). Fale com um duende contratado para '
                        'ver quantos estão em cada trabalho e escolher, com esquerda ou direita, o que fazer (um trabalho, renovar por 1 semana ou 30 dias, ou dispensar) e quantos deles (ex.: 3 regando, 2 colhendo, 2 nos animais). Eles também trabalham na primavera, mais rápido (veja a velocidade) e com as habilidades no máximo.'),
@@ -689,6 +693,7 @@ TEXT = {
                      'vez; del armario o la nevera la pila viene entera. Antes de desactivarlo, guarda las pilas '
                      'en el armario o la nevera: sin la opción, lo que sale de una pila de la mochila por tus '
                      'manos cuenta como uno.'),
+        'pileamount': ('Elegir cuántos de la pila', "Elige cuántos objetos de una pila mover, en vez de la pila entera: en el armario, la nevera, la caja de envío y la ventana de la mochila (Triángulo).\nCómo: coge la pila con X, lleva el cursor a donde va y pulsa X otra vez. Aparece un número:\n  Arriba / Abajo: 1 más / 1 menos\n  Derecha / Izquierda: 10 más / 10 menos\n  X: mueve esa cantidad\n  Círculo: cancela (la pila sigue cogida)\nEl sitio de destino muestra cuántos tendrá; la pila muestra cuántos quedan. Empieza en el máximo: X dos veces sigue llevando todo. El baúl de herramientas no tiene pilas. Necesita \"Objetos apilados en la mochila\"."),
         'spritehire': ('Contratar a los duendes con el Chef', 'El Chef pregunta cuántos de los duendes libres van y '
                        'por cuánto tiempo: 1 semana (200G cada uno) o 30 días (450G cada uno). Habla con un duende contratado '
                        'para ver cuántos hay en cada trabajo y elegir, con izquierda o derecha, qué hacer (un trabajo, renovar por 1 semana o 30 días, o despedir) y cuántos de ellos (p. ej.: 3 regando, 2 cosechando, 2 con los animales). También trabajan en primavera, más rápido (mira la velocidad) y con las habilidades al máximo.'),
@@ -807,7 +812,7 @@ UI = {
         '(e.g. a,dpdown). Empty: the default.',
         'key_set': 'Set', 'key_add': 'Add', 'key_wait': 'Press a key... (Esc: cancel)',
         'key_bad': 'That key cannot be used',
-        'need_up2': 'Needs resolution 2 or more', 'need_vk_up4': 'Needs the Vulkan renderer and resolution 2 to 4', 'need_pgxp': 'Needs Precise 3D (PGXP)', 'need_spritehire': 'Needs the sprites hired through the Chef',
+        'need_up2': 'Needs resolution 2 or more', 'need_vk_up4': 'Needs the Vulkan renderer and resolution 2 to 4', 'need_pgxp': 'Needs Precise 3D (PGXP)', 'need_spritehire': 'Needs the sprites hired through the Chef', 'need_bagstack': 'Needs the items piling up in the rucksack',
         'pic_tip': 'Click to see it in the game', 'pic_close': 'Close',
         'on': 'On', 'off': 'Off', 'browse': 'Browse...', 'default': 'default: %s',
         'close': 'Close', 'save': 'Save', 'play': 'Save and play',
@@ -935,7 +940,7 @@ UI = {
         '(ex.: a,dpdown). Vazio: o padrão.',
         'key_set': 'Definir', 'key_add': 'Adicionar', 'key_wait': 'Aperte uma tecla... (Esc: cancela)',
         'key_bad': 'Essa tecla não pode ser usada',
-        'need_up2': 'Precisa de resolução 2 ou mais', 'need_vk_up4': 'Precisa do renderizador Vulkan e resolução de 2 a 4', 'need_pgxp': 'Precisa do 3D preciso (PGXP)', 'need_spritehire': 'Precisa de contratar os duendes pelo Chef',
+        'need_up2': 'Precisa de resolução 2 ou mais', 'need_vk_up4': 'Precisa do renderizador Vulkan e resolução de 2 a 4', 'need_pgxp': 'Precisa do 3D preciso (PGXP)', 'need_spritehire': 'Precisa de contratar os duendes pelo Chef', 'need_bagstack': 'Precisa dos itens empilhando na mochila',
         'pic_tip': 'Clique para ver no jogo', 'pic_close': 'Fechar',
         'on': 'Ligado', 'off': 'Desligado', 'browse': 'Procurar...', 'default': 'padrão: %s',
         'close': 'Fechar', 'save': 'Salvar', 'play': 'Salvar e jogar',
@@ -1064,7 +1069,7 @@ UI = {
         '(p. ej. a,dpdown). Vacío: el predeterminado.',
         'key_set': 'Asignar', 'key_add': 'Añadir', 'key_wait': 'Pulsa una tecla... (Esc: cancelar)',
         'key_bad': 'Esa tecla no se puede usar',
-        'need_up2': 'Necesita resolución 2 o más', 'need_vk_up4': 'Necesita el renderizador Vulkan y resolución de 2 a 4', 'need_pgxp': 'Necesita el 3D preciso (PGXP)', 'need_spritehire': 'Necesita contratar a los duendes con el Chef',
+        'need_up2': 'Necesita resolución 2 o más', 'need_vk_up4': 'Necesita el renderizador Vulkan y resolución de 2 a 4', 'need_pgxp': 'Necesita el 3D preciso (PGXP)', 'need_spritehire': 'Necesita contratar a los duendes con el Chef', 'need_bagstack': 'Necesita los objetos apilados en la mochila',
         'pic_tip': 'Haz clic para verlo en el juego', 'pic_close': 'Cerrar',
         'on': 'Activado', 'off': 'Desactivado', 'browse': 'Buscar...', 'default': 'predeterminado: %s',
         'close': 'Cerrar', 'save': 'Guardar', 'play': 'Guardar y jugar',

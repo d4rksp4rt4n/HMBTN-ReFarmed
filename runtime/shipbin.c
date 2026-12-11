@@ -204,24 +204,25 @@ int ship_bin_open(CPU *c) {
 
 /* entry of 800F7D34 (a0 / a2 the slot and page moved from, a1 / a3 to; slots 9-16 the storage's
  * page): only the bin's 24 places, and into them only what a bin takes */
-int ship_bin_move(CPU *c) {
+/* a move of the bin's menu it does not let happen: past its 24 places, or what a bin does not take */
+int ship_bin_refuses(CPU *c, int32_t fs, int32_t ts, int32_t fp, int32_t tp) {
     if (!MEM_R16(B_OPEN)) return 0;
-    int32_t slot[2] = { (int32_t)c->r[4], (int32_t)c->r[5] }, page[2] = { (int16_t)c->r[6], (int16_t)c->r[7] };
+    int32_t slot[2] = { fs, ts }, page[2] = { fp, tp };
     for (int k = 0; k < 2; k++)
-        if (slot[k] >= 9 && page[k] * 8 + slot[k] - 9 >= BIN_PLACES) {
-            c->r[2] = 0;
-            return 1;
-        }
+        if (slot[k] >= 9 && page[k] * 8 + slot[k] - 9 >= BIN_PLACES) return 1;
     for (int k = 0; k < 2; k++) {       /* what lands in the storage: from's to a place there, to's back */
         if (slot[1 - k] < 9 || slot[k] >= 9) continue;
         uint32_t e = call(c, MENU_PLACE, (uint32_t)slot[k], (uint32_t)page[k]);
         int16_t item = (int16_t)MEM_R16(e);
-        if (item && !shippable(item)) {
-            c->r[2] = 0;
-            return 1;
-        }
+        if (item && !shippable(item)) return 1;
     }
     return 0;
+}
+
+int ship_bin_move(CPU *c) {
+    if (!ship_bin_refuses(c, (int32_t)c->r[4], (int32_t)c->r[5], (int16_t)c->r[6], (int16_t)c->r[7])) return 0;
+    c->r[2] = 0;
+    return 1;
 }
 
 /* entry of 800D57A4 (a0 an item: the storage it goes to, 1 the cabinet) */

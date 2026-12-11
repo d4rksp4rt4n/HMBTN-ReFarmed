@@ -1259,9 +1259,11 @@ static int stack_move(CPU *c) {
 }
 
 /* entry of 800F7D34 */
+static int amount_move(CPU *c);
+
 int bag_stack_move(CPU *c) {
     if (!g_cfg.bagstack || p2_trading()) return 0;
-    if (!stack_move(c)) return 0;
+    if (!amount_move(c) && !stack_move(c)) return 0;
     pictures_balance(c);
     return 1;
 }
@@ -1302,8 +1304,10 @@ static int stack_window(CPU *c) {
 }
 
 /* entry of 800FB120 (the rucksack's window) */
+static int amount_window_move(CPU *c);
+
 int bag_stack_window(CPU *c) {
-    if (!g_cfg.bagstack || !stack_window(c)) return 0;
+    if (!g_cfg.bagstack || (!amount_window_move(c) && !stack_window(c))) return 0;
     pictures_balance(c);
     return 1;
 }
@@ -1311,4 +1315,285 @@ int bag_stack_window(CPU *c) {
 /* 800FB5BC (v0 the item's pile kind, s2 its 6 bytes): a pile of the rucksack shows its number */
 uint32_t bag_stack_window_number(uint32_t kind, uint32_t e) {
     return kind == 0 && in_bag(e) && is_pile(e) ? 2 : kind;
+}
+
+/* How many of a pile (pileamount, with bagstack). X on a place, with a pile held, moves it; when the
+ * pile could go in part, X asks how many first: up / down one more / less (round), right / left ten,
+ * X moves that many, Circle goes back to the pile held. Meanwhile the number of the place it goes to
+ * (800F7094: a0 the table entry, a1 / a2 x / y, a3 the number) shows what it will hold and the pile's
+ * own what stays. The move itself: the game's, with bag_stack_move / bag_stack_window doing the part.
+ *   The storage menus (cabinet, fridge, the shipping bin's): 80126E48 the slot held (255 none),
+ *   80126E4C its page, 80126E44 / 80126E4A the cursor's slot and page, the places' x / y at 80126E54
+ *   (16 bytes a slot); the buttons at the entry of 800F7AA0 (*(8005E3A8) +8 the new presses, X 0x40,
+ *   Circle 0x20; +0 the directions 0xF000 and L1 / L2 / R1 / R2 0x000F, read by the cursor's and the
+ *   pages' 800F84F0 right after): from the storage to the rucksack, back, or within the rucksack.
+ *   The rucksack's window (Triangle, 800FAC0C): 80126FEC the slot held (255 none), 80126FE4 the
+ *   cursor (0 the tool held, 1-8 the tools, 9 the item held, 10-17 the rucksack's), x / y at 80126FF0
+ *   (28 bytes a slot); its buttons are read after 800FAE2C (the same pad), the frame ends at 800FB094:
+ *   within the rucksack (the hands hold one, as before). */
+#define MENU_XY_AMT 0x80126E54u     /* the places' x / y, 16 bytes a slot */
+#define MENU_HELD 0x80126E48u
+#define MENU_HELD_PAGE 0x80126E4Cu
+#define MENU_CURSOR 0x80126E44u
+#define MENU_PAGE 0x80126E4Au
+#define MENU_SHOWING 0x80126E4Eu    /* 255: no item's text shown */
+#define WIN_XY 0x80126FF0u          /* the window's places' x / y, 28 bytes a slot */
+#define WIN_HELD 0x80126FECu
+#define WIN_CURSOR 0x80126FE4u
+#define MENU_NUMBER 0x800F7094u
+#define MENU_FREE 0x800226B0u       /* the menu takes buttons */
+#define MENU_SOUND 0x8001FABCu
+#define MENU_PAD 0x8005E3A8u
+#define AMT_TRIANGLE 0x10u
+#define AMT_CIRCLE 0x20u
+#define AMT_X 0x40u
+#define AMT_START 0x800u
+#define AMT_UP 0x1000u
+#define AMT_RIGHT 0x2000u
+#define AMT_DOWN 0x4000u
+#define AMT_LEFT 0x8000u
+
+enum { AMT_MENU = 1, AMT_WINDOW = 2 };
+static int amt_on, amt_n, amt_most, amt_go, amt_drawing;
+static int32_t amt_fs, amt_fp, amt_ts, amt_tp;
+static uint32_t amt_from, amt_to, amt_pad, amt_pad_dirs, amt_pad_new;
+
+/* how many of the pile at from may go to to in part (0: none, the game's move) */
+static int amount_most(CPU *c, int32_t fs, int32_t fp, int32_t ts, int32_t tp, uint32_t *pf, uint32_t *pt) {
+    int fk = menu_kind(fs), tk = menu_kind(ts);
+    if (fk == 0 || tk == 0 || (fk == 2 && tk == 2)) return 0;
+    if (ship_bin_refuses(c, fs, ts, fp, tp)) return 0;
+    uint32_t from = game_call(c, MENU_PLACE, (uint32_t)fs, (uint32_t)fp, 0, 0);
+    uint32_t to = game_call(c, MENU_PLACE, (uint32_t)ts, (uint32_t)tp, 0, 0);
+    if ((fk == 1 && !in_bag(from)) || (tk == 1 && !in_bag(to))) return 0;   /* the tools' */
+    int16_t a = (int16_t)MEM_R16(from);
+    if (tk == 1 && !carriable(a)) return 0;
+    if (tk == 2 && game_call(c, STORAGE_OF, (uint32_t)(int32_t)a, 0, 0, 0) != MEM_R32(MENU_STORAGE)) return 0;
+    *pf = from;
+    *pt = to;
+    return 1;
+}
+
+/* how many of the pile at from may go to to (0 or 1: no choice) */
+static int amount_room(uint32_t from, uint32_t to) {
+    int16_t a = (int16_t)MEM_R16(from), b = (int16_t)MEM_R16(to);
+    if (!stacks_in_bag(a)) return 0;
+    int most = how_many(from);
+    if (b == a) {
+        int room = STACK_MOST - how_many(to);
+        if (room < most) most = room;
+    } else if (b) {
+        return 0;
+    }
+    return most;
+}
+
+static int menu_most(CPU *c, int32_t fs, int32_t fp, int32_t ts, int32_t tp, uint32_t *pf, uint32_t *pt) {
+    return amount_most(c, fs, fp, ts, tp, pf, pt) ? amount_room(*pf, *pt) : 0;
+}
+
+/* the window's: within the rucksack only */
+static int window_most(CPU *c, uint32_t fs, uint32_t ts, uint32_t *pf, uint32_t *pt) {
+    if (fs == ts) return 0;
+    uint32_t from = game_call(c, WINDOW_PLACE, fs, 0, 0, 0), to = game_call(c, WINDOW_PLACE, ts, 0, 0, 0);
+    if (!in_bag(from) || !in_bag(to)) return 0;
+    *pf = from;
+    *pt = to;
+    return amount_room(from, to);
+}
+
+/* n of the pile at from (less than all of it) to to */
+static void amount_put(uint32_t from, uint32_t to, int n) {
+    if (MEM_R16(to)) {
+        MEM_W16(to + 4, (uint16_t)(how_many(to) + n));
+    } else {
+        MEM_W16(to, MEM_R16(from));
+        MEM_W16(to + 2, MEM_R16(from + 2));
+        MEM_W16(to + 4, (uint16_t)n);
+    }
+    MEM_W16(from + 4, (uint16_t)(how_many(from) - n));
+    LOGD("pileamount: %d of %d moved", n, n + how_many(from));
+}
+
+/* the chosen number, once (0: none) */
+static int amount_take(void) {
+    int go = amt_go;
+    if (!g_view2_run) amt_go = 0;
+    return go;
+}
+
+/* entry of 800F7D34 (the menus' move): the part chosen, done here (answer 1: done) */
+static int amount_move(CPU *c) {
+    int go = amount_take();
+    if (!go) return 0;
+    uint32_t from, to;
+    int most = menu_most(c, (int32_t)c->r[4], (int16_t)c->r[6], (int32_t)c->r[5], (int16_t)c->r[7], &from, &to);
+    if (most < 1) return 0;
+    if (go > most) go = most;
+    if (go >= how_many(from)) return 0;     /* the whole pile: the usual move */
+    amount_put(from, to, go);
+    c->r[2] = 1;
+    return 1;
+}
+
+/* entry of 800FB120 (the window's move): the same (answer 0: done) */
+static int amount_window_move(CPU *c) {
+    int go = amount_take();
+    if (!go) return 0;
+    uint32_t from, to;
+    int most = window_most(c, c->r[4], c->r[5], &from, &to);
+    if (most < 1) return 0;
+    if (go > most) go = most;
+    if (go >= how_many(from)) return 0;
+    amount_put(from, to, go);
+    c->r[2] = 0;
+    return 1;
+}
+
+/* the choice's buttons: 1 = taken (the game sees none), 0 = X goes to the game with the number */
+static int amount_buttons(CPU *c, uint32_t pressed, uint32_t dirs) {
+    if (pressed & AMT_CIRCLE) {             /* back to the pile held */
+        amt_on = 0;
+        game_call(c, MENU_SOUND, 1, 0, 0, 0);
+        return 1;
+    }
+    if (pressed & AMT_X) {                  /* the game's move, with this many */
+        amt_on = 0;
+        amt_go = amt_n;
+        return 0;
+    }
+    int n = amt_n;
+    if (dirs & AMT_UP) n = n >= amt_most ? 1 : n + 1;
+    else if (dirs & AMT_DOWN) n = n <= 1 ? amt_most : n - 1;
+    else if (dirs & AMT_RIGHT) n = n + 10 > amt_most ? amt_most : n + 10;
+    else if (dirs & AMT_LEFT) n = n - 10 < 1 ? 1 : n - 10;
+    if (n != amt_n) {
+        amt_n = n;
+        game_call(c, MENU_SOUND, 5, 0, 0, 0);
+    }
+    return 1;
+}
+
+static void amount_start(CPU *c, int ctx, int most) {
+    amt_on = ctx;
+    amt_most = amt_n = most;
+    game_call(c, MENU_SOUND, 0, 0, 0, 0);
+}
+
+/* the held pile and the cursor still where the choice began (else the menu was left) */
+static int amount_still(void) {
+    if (amt_on == AMT_MENU)
+        return (int16_t)MEM_R16(MENU_HELD) == amt_fs && (int16_t)MEM_R16(MENU_HELD_PAGE) == amt_fp
+            && (int16_t)MEM_R16(MENU_CURSOR) == amt_ts && (int16_t)MEM_R16(MENU_PAGE) == amt_tp;
+    if (amt_on == AMT_WINDOW)
+        return (int32_t)MEM_R32(WIN_HELD) == amt_fs && (int32_t)MEM_R32(WIN_CURSOR) == amt_ts;
+    return 0;
+}
+
+/* entry of 800F7AA0: 1 = the buttons were taken here */
+int pile_amount_input(CPU *c) {
+    if (!g_cfg.pileamount || !g_cfg.bagstack) { amt_on = 0; return 0; }
+    if (g_view2_run) return amt_on == AMT_MENU;
+    amt_go = 0;
+    if (amt_on && (amt_on != AMT_MENU || !amount_still())) amt_on = 0;
+    if ((int16_t)MEM_R16(MENU_SHOWING) != 255 || !game_call(c, MENU_FREE, 0, 0, 0, 0)) return amt_on;
+    uint32_t pad = MEM_R32(MENU_PAD), pressed = MEM_R32(pad + 8), dirs = MEM_R32(pad);
+    if (!amt_on) {
+        int32_t held = (int16_t)MEM_R16(MENU_HELD);
+        if (!(pressed & AMT_X) || held == 255 || p2_trading()) return 0;
+        int32_t fp = (int16_t)MEM_R16(MENU_HELD_PAGE), ts = (int16_t)MEM_R16(MENU_CURSOR);
+        int32_t tp = (int16_t)MEM_R16(MENU_PAGE);
+        if (held == ts && (fp == tp || ts < 9)) return 0;
+        int most = menu_most(c, held, fp, ts, tp, &amt_from, &amt_to);
+        if (most < 2) return 0;
+        amt_fs = held, amt_fp = fp, amt_ts = ts, amt_tp = tp;
+        amount_start(c, AMT_MENU, most);
+        return 1;
+    }
+    if (!amount_buttons(c, pressed, dirs)) return 0;
+    amt_pad = pad;                          /* the cursor and the pages stay (800F84F0) */
+    amt_pad_dirs = dirs;
+    MEM_W32(pad, dirs & ~0xF00Fu);
+    return 1;
+}
+
+/* 800FAE2C (the window's buttons, read next from the pad): the ones taken here are hidden from it
+ * until 800FB094 */
+void pile_window_input(CPU *c) {
+    if (!g_cfg.pileamount || !g_cfg.bagstack) { amt_on = 0; return; }
+    if (g_view2_run) return;
+    amt_go = 0;
+    if (amt_on && (amt_on != AMT_WINDOW || !amount_still())) amt_on = 0;
+    uint32_t pad = MEM_R32(MENU_PAD), pressed = MEM_R32(pad + 8), dirs = MEM_R32(pad);
+    if (!amt_on) {
+        int32_t held = (int32_t)MEM_R32(WIN_HELD), ts = (int32_t)MEM_R32(WIN_CURSOR);
+        if (!(pressed & AMT_X) || held == 255) return;
+        int most = window_most(c, (uint32_t)held, (uint32_t)ts, &amt_from, &amt_to);
+        if (most < 2) return;
+        amt_fs = held, amt_fp = 0, amt_ts = ts, amt_tp = 0;
+        amount_start(c, AMT_WINDOW, most);
+    } else if (!amount_buttons(c, pressed, dirs)) {
+        return;                             /* X: the game's move */
+    }
+    amt_pad = pad;
+    amt_pad_dirs = dirs;
+    amt_pad_new = pressed;
+    MEM_W32(pad, dirs & ~0xF000u);
+    MEM_W32(pad + 8, pressed & ~(AMT_TRIANGLE | AMT_CIRCLE | AMT_X | AMT_START));
+}
+
+/* 800FB094 (the window's frame done): the pad as it was */
+void pile_window_restore(void) {
+    if (!amt_pad || g_view2_run) return;
+    MEM_W32(amt_pad, amt_pad_dirs);
+    MEM_W32(amt_pad + 8, amt_pad_new);
+    amt_pad = 0;
+}
+
+static void amount_xy(int32_t slot, int16_t *x, int16_t *y) {
+    uint32_t at = amt_on == AMT_WINDOW ? WIN_XY + (uint32_t)slot * 28 : MENU_XY_AMT + (uint32_t)slot * 16;
+    *x = (int16_t)MEM_R16(at);
+    *y = (int16_t)MEM_R16(at + 2);
+}
+
+/* the number of the place it goes to */
+static void amount_draw(CPU *c) {
+    int16_t x, y;
+    amount_xy(amt_ts, &x, &y);
+    int total = (MEM_R16(amt_to) ? how_many(amt_to) : 0) + amt_n;
+    uint32_t ot = MEM_R32(MEM_R32(0x8005E3C0u) + 216) + 88;
+    amt_drawing = 1;
+    game_call(c, MENU_NUMBER, ot, (uint32_t)(int32_t)x, (uint32_t)(int32_t)y, (uint32_t)total);
+    amt_drawing = 0;
+}
+
+/* entry of 800F87AC (after the menu's places, the cursor and the pages) */
+void pile_amount_draw(CPU *c) {
+    if (amt_pad && amt_on != AMT_WINDOW && !g_view2_run) {
+        MEM_W32(amt_pad, amt_pad_dirs);
+        amt_pad = 0;
+    }
+    if (amt_on == AMT_MENU && amount_still()) amount_draw(c);
+}
+
+/* 800FAD84 (the window's places drawn) */
+void pile_window_draw(CPU *c) {
+    if (amt_on == AMT_WINDOW && amount_still()) amount_draw(c);
+}
+
+/* entry of 800F7094: 1 = not drawn (the place it goes to: drawn by amount_draw); the pile's own
+ * shows what stays */
+int pile_amount_number(CPU *c) {
+    if (!amt_on || amt_drawing || !amount_still()) return 0;
+    int16_t x = (int16_t)c->r[5], y = (int16_t)c->r[6], tx, ty, fx, fy;
+    amount_xy(amt_ts, &tx, &ty);
+    if (x == tx && y == ty) return 1;
+    amount_xy(amt_fs, &fx, &fy);
+    int from_shown = amt_on == AMT_WINDOW || amt_fs < 9 || amt_fp == (int16_t)MEM_R16(MENU_PAGE);
+    if (from_shown && x == fx && y == fy) {
+        int left = how_many(amt_from) - amt_n;
+        if (left < 1) return 1;
+        c->r[7] = (uint32_t)left;
+    }
+    return 0;
 }

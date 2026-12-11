@@ -314,6 +314,7 @@ static void set_option(const char *key, const char *val) {
     else if (!strcmp(key, "eggreach")) g_cfg.eggreach = atoi(val);
     else if (!strcmp(key, "bagstack")) g_cfg.bagstack = atoi(val);
     else if (!strcmp(key, "shipopen")) g_cfg.shipopen = atoi(val);
+    else if (!strcmp(key, "pileamount")) g_cfg.pileamount = atoi(val);
     else if (!strcmp(key, "bigfridge")) g_cfg.bigfridge = atoi(val);
     else if (!strcmp(key, "jukebox")) jukebox_set(atoi(val));     /* the F7 overlay saves it */
     else if (!strcmp(key, "animalmarks")) g_cfg.animalmarks = atoi(val);
