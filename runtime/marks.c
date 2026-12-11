@@ -433,6 +433,25 @@ static void send_picture(const char *const pic[ICON]) {
         gpu_write_gp0(clut[i] | (uint32_t)clut[i + 1] << 16);
 }
 
+/* Before 1.18 the picture was at 924-927 x 13-24: its last row, the TV's feet, went into the top
+ * row of the font's 'o' and 'p'. A save state keeps the VRAM and the font is loaded only when the
+ * game starts, so a state saved then brought the dashes back over every 'o' and 'p'. After a state
+ * is loaded, that row is cleared when it holds exactly the TV's feet (savestate.c). */
+void marks_state_loaded(void) {
+    const uint16_t *v = gpu_vram();
+    if (!v) return;
+    uint16_t feet[4] = { 0 };
+    for (int x = 0; x < ICON; x++)
+        feet[x / 4] |= (uint16_t)(colour_of(tv[ICON - 1][x]) << (x % 4 * 4));
+    if (memcmp(v + (MAIL_Y + ICON) * 1024 + MAIL_X, feet, sizeof feet)) return;
+    gpu_write_gp0(0xA0000000u);
+    gpu_write_gp0((uint32_t)(MAIL_Y + ICON) << 16 | MAIL_X);
+    gpu_write_gp0(1u << 16 | 4);
+    gpu_write_gp0(0);
+    gpu_write_gp0(0);
+    LOGI("marks: the old TV picture's dashes over 'o' and 'p' cleared");
+}
+
 /* the picture over the spot (kind 4000, number id) of the area: lift over its floor, then above
  * pixels higher; front: in front of all the area (the house's model is sorted behind the TV's point) */
 static void spot_mark(CPU *c, int id, int lift, int above, int front, const char *const pic[ICON], uint64_t done[3]) {

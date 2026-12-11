@@ -25,6 +25,7 @@
 #include "psx.h"
 #include "gpu.h"
 #include "overlay.h"
+void marks_state_loaded(void);  /* marks.c */
 #include <time.h>
 #include <sys/stat.h>
 #ifdef _WIN32
@@ -319,6 +320,7 @@ void savestate_point(CPU *c) {
     if (want < 0) return;
     if (want_load) {
         unsnap(buf);
+        marks_state_loaded();
         done(SS_LOADED);
         LOGI("save state: slot %d loaded (frame %llu)", status_slot + 1, (unsigned long long)frame_count());
         return;
