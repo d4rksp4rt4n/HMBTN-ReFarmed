@@ -326,6 +326,8 @@ static void set_option(const char *key, const char *val) {
     else if (!strcmp(key, "eggmarks")) g_cfg.eggmarks = atoi(val);
     else if (!strcmp(key, "outfitshop")) g_cfg.outfitshop = atoi(val);
     else if (!strcmp(key, "clock24")) g_cfg.clock24 = atoi(val);
+    else if (!strcmp(key, "clockspeed")) g_cfg.clockspeed = atoi(val);
+    else if (!strcmp(key, "clockminutes")) g_cfg.clockminutes = atoi(val);
     else if (!strcmp(key, "randomnames")) g_cfg.randomnames = atoi(val);
     else if (!strcmp(key, "split")) g_split = atoi(val) != 0;      /* the farmers in different places (machine.c) */
     else if (!strcmp(key, "cheat_money")) g_cfg.cheat_money = atoi(val);
@@ -597,6 +599,7 @@ int main(int argc, char **argv) {
     g_cfg.emptybag = 1;
     g_cfg.spritechair = 1;
     g_cfg.spritespeed = 3;
+    g_cfg.clockspeed = 100;
     g_cfg.shipreach = 1;
     g_cfg.shipfree = 1;
     g_cfg.edgefill = 1;

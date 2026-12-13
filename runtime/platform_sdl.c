@@ -242,6 +242,7 @@ static void parse_script(const char *s) {
             g_cfg.shipopen = 0;                 /* nor shipopen= */
             g_cfg.pileamount = 0;               /* nor pileamount= */
             g_cfg.bigfridge = 0;                /* nor bigfridge= */
+            g_cfg.clockspeed = 100;             /* clockspeed= only when not 100 */
             g_jukebox = 0;                      /* nor jukebox= */
             g_cfg.animalmarks = 0;              /* nor animalmarks= */
             g_cfg.mailmark = 0;                 /* nor mailmark= */
@@ -275,6 +276,7 @@ static void parse_script(const char *s) {
         if (!strncmp(tok, "staminabar=", 11)) { g_cfg.staminabar = atoi(tok + 11); continue; }
         if (!strncmp(tok, "bulkfood=", 9)) { g_cfg.bulkfood = atoi(tok + 9); continue; }
         if (!strncmp(tok, "spritehire=", 11)) { g_cfg.spritehire = atoi(tok + 11); continue; }
+        if (!strncmp(tok, "clockspeed=", 11)) { g_cfg.clockspeed = atoi(tok + 11); continue; }
         if (!strncmp(tok, "spritespeed=", 12)) { g_cfg.spritespeed = atoi(tok + 12); continue; }
         if (!strncmp(tok, "sturdygreenhouse=", 17)) { g_cfg.sturdygreenhouse = atoi(tok + 17); continue; }
         if (!strncmp(tok, "biggreenhouse=", 14)) { g_cfg.biggreenhouse = atoi(tok + 14); continue; }
@@ -689,6 +691,7 @@ int platform_init(void) {
             if (g_cfg.bulkfood) fprintf(rec_file, "bulkfood=%d\n", g_cfg.bulkfood);
             if (g_cfg.spritehire) fprintf(rec_file, "spritehire=%d\n", g_cfg.spritehire);
             if (g_cfg.spritehire && g_cfg.spritespeed != 3) fprintf(rec_file, "spritespeed=%d\n", g_cfg.spritespeed);
+            if (g_cfg.clockspeed != 100) fprintf(rec_file, "clockspeed=%d\n", g_cfg.clockspeed);
             if (g_cfg.sturdygreenhouse) fprintf(rec_file, "sturdygreenhouse=%d\n", g_cfg.sturdygreenhouse);
             if (g_cfg.biggreenhouse) fprintf(rec_file, "biggreenhouse=%d\n", g_cfg.biggreenhouse);
             if (g_cfg.buildorder) fprintf(rec_file, "buildorder=%d\n", g_cfg.buildorder);

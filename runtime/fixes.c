@@ -925,6 +925,26 @@ uint32_t greenhouse_storm(uint32_t breaks) {
     return g_cfg.sturdygreenhouse && build_has(1) ? 0 : breaks;
 }
 
+/* Slower clock (clockspeed, percent of the game's pace, 100 = the game's): 800C0A4C counts the
+ * sub-minute (8006C90C) once a call and turns the minute when it reaches half the pace at 80122F78
+ * (a2; an eighth of it plus 1 with 0x01000000 in 8006C848, left as is). Only the time goes slower:
+ * people and animals walk as they did. Back at 800C0B64 (srl v0, a2, 31), so v0 is made again */
+uint32_t clock_pace(uint32_t pace) {
+    int pct = g_cfg.clockspeed;
+    if (pct <= 0 || pct == 100 || pct > 400 || (MEM_R32(0x8006C848u) & 0x01000000u)) return pace;
+    int32_t p = (int32_t)pace;
+    if (p <= 0) return pace;
+    return (uint32_t)((p * 100 + pct / 2) / pct);
+}
+
+/* The clock minute by minute (clockminutes): the time is counted by the minute (80070CFA), but the
+ * clock (GF_FARM 800FB674) writes its tens and then a 0 (800FB830: a0 = 0): the units instead */
+uint32_t clock_units(uint32_t zero) {
+    if (!g_cfg.clockminutes) return zero;
+    int m = (int16_t)MEM_R16(0x80070CFAu);
+    return m >= 0 && m < 60 ? (uint32_t)(m % 10) : zero;
+}
+
 /* No stray dog (nowilddog): at the day change (800CEE3C clears the marks) 800CFA48 rolls rand(10)
  * outside winter with an animal out and, on 0, sets 0x00800000 in 80070D30: the stray dog (object
  * 347, made by 800CE744) comes to the farm that night between 18:10 and 22:59 (800CE8D8 every

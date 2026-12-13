@@ -318,6 +318,8 @@ typedef struct {
     int  bellherd;              /* the bell leads the barn's animals out, the farm's in (bell.c) */
     int  animalmarks;           /* icons over the animals for the cares left today (marks.c) */
     int  clock24;               /* the clock in 24 hours, without AM / PM (japanese.c) */
+    int  clockspeed;            /* the time's pace in percent, 100 = the game's (fixes.c) */
+    int  clockminutes;          /* the clock shows every minute, not only the tens (fixes.c) */
     int  nowilddog;             /* the stray dog never comes to the farm at night (fixes.c) */
     int  eggmarks;              /* a badge with the egg's quality on its picture in the menus (marks.c) */
     int  outfitshop;            /* Anna sells outfits: the overalls in other colours (outfit.c) */
