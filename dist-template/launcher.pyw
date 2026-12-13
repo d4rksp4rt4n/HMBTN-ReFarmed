@@ -124,6 +124,7 @@ OPTIONS = [
     ('mods', 'behaviour', 'cropwalk', 'bool'),
     ('mods', 'behaviour', 'staminabar', 'bool'),
     ('mods', 'behaviour', 'bulkfood', 'bool'),
+    ('mods', 'behaviour', 'shopcount', 'bool'),
     ('mods', 'behaviour', 'bagstack', 'bool'),
     ('mods', 'behaviour', 'pileamount', 'bool'),
     ('mods', 'behaviour', 'outfitshop', 'bool'),
@@ -184,7 +185,7 @@ OPTION_GROUPS = {
     'mods': [('g_hud', False, ['staminabar', 'clock24', 'animalmarks', 'mailmark', 'tvmark', 'eggmarks', 'friendpage', 'birthdays']),
              ('g_farm', False, ['cropwalk', 'buildorder', 'sturdygreenhouse', 'biggreenhouse']),
              ('g_animals', False, ['bellherd', 'runthrough', 'nowilddog', 'spritehire', 'spritespeed']),
-             ('g_daily', False, ['earlycabinet', 'bulkfood', 'bagstack', 'pileamount', 'doorreach', 'eggreach', 'shipopen', 'randomnames', 'outfitshop', 'bigfridge'])],
+             ('g_daily', False, ['earlycabinet', 'bulkfood', 'shopcount', 'bagstack', 'pileamount', 'doorreach', 'eggreach', 'shipopen', 'randomnames', 'outfitshop', 'bigfridge'])],
     'keyboard': [('g_' + g, True, ['key_' + b for b in keys] + (['key_screenshot'] if g == 'menu' else []))
                  for g, keys in _PAD_GROUPS],
     'controller': [('g_' + g, False, ['pad_' + b for b in keys]) for g, keys in _PAD_GROUPS]
@@ -407,6 +408,9 @@ TEXT = {
                        'tiredness (F) with bars and numbers.'),
         'bulkfood': ('Buy food in bulk', 'At a shop shelf you choose how many to buy: one stays in your '
                      'hands, the rest go to the rucksack and then to the fridge.'),
+        'shopcount': ('How many you have, in the shop', 'When you pick up something from a shop shelf, the '
+                      'question to buy it gets one more line: how many of it you already have, in the '
+                      'rucksack, the fridge, the cabinet and the tool chest.'),
         'bagstack': ('Items pile up in the rucksack', 'Up to 99 of the same item in one place of the rucksack, as '
                      'in the cabinet and the fridge. R2 puts what you hold on its pile and takes them out one at a '
                      'time; from the cabinet or the fridge a pile comes whole. Before turning this off, put the '
@@ -546,6 +550,9 @@ TEXT = {
                        'cansaço (F) com barras e números.'),
         'bulkfood': ('Comprar comida em lote', 'Na prateleira da loja você escolhe quantas comprar: uma '
                      'fica na mão, o resto vai para a mochila e depois para a geladeira.'),
+        'shopcount': ('Quantos você tem, na loja', 'Quando você pega algo da prateleira da loja, a pergunta '
+                      'para comprar ganha mais uma linha: quantos desse você já tem, na mochila, na '
+                      'geladeira, no armário e no baú de ferramentas.'),
         'bagstack': ('Itens empilham na mochila', 'Até 99 do mesmo item num lugar da mochila, como no armário '
                      'e na geladeira. O R2 põe o que está na mão na pilha e tira um de cada vez; do armário ou da '
                      'geladeira a pilha vem inteira. Antes de desligar, guarde as pilhas no armário ou na '
@@ -688,6 +695,9 @@ TEXT = {
                        'cansancio (F) con barras y números.'),
         'bulkfood': ('Comprar comida por lotes', 'En el estante de la tienda eliges cuántas comprar: una '
                      'queda en tus manos, el resto va a la mochila y luego a la nevera.'),
+        'shopcount': ('Cuántos tienes, en la tienda', 'Cuando tomas algo del estante de la tienda, la '
+                      'pregunta para comprarlo tiene una línea más: cuántos de eso ya tienes, en la '
+                      'mochila, la nevera, el armario y el baúl de herramientas.'),
         'bagstack': ('Objetos apilados en la mochila', 'Hasta 99 del mismo objeto en un hueco de la mochila, '
                      'como en el armario y la nevera. R2 pone lo que llevas en la mano en su pila y saca uno cada '
                      'vez; del armario o la nevera la pila viene entera. Antes de desactivarlo, guarda las pilas '

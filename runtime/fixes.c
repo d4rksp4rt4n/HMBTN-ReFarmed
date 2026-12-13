@@ -3,6 +3,7 @@
 #include "psx_recomp.h"
 #include "text_pt.h"
 #include <string.h>
+#include <stdio.h>
 
 /* The farm score on the summary page (the "%" next to the name, 800FB908) adds up to 100:
  * buildings 10, recipes 8, the hearts of wife, child, dog and horse 10 each, chickens 10, cows
@@ -916,6 +917,57 @@ int bulk_wine_state(CPU *c) {
     int r = wine_state(c);
     BULK_BACK;
     return r;
+}
+
+/* How many the player has (shopcount): the shelf's buy question (8011C298, its text set at 8011C384:
+ * a0 / a1 the text, s1 the item, s2 0 for the shelf's) gets a line more once loaded: how many of
+ * the item the player has already, carried (the tool in the hand and the rucksack's; not the
+ * hands' item, the thing taken from the shelf) and kept (the fridge, the tool chest, the cabinet) */
+#define TOOL_HAND 0x80071A84u
+#define BAG_TOOLS 0x80071A90u
+#define TOOL_CHEST 0x80070EC2u
+#define CABINET 0x80071042u
+#define TEXT_NO_NOW 0x8005E5A8u     /* the loaded text's number (gp+820) */
+
+static int shop_count_text = -1, shop_count_item;
+
+static int count_places(uint32_t at, int places, int16_t item) {
+    int n = 0;
+    for (int i = 0; i < places; i++) {
+        uint32_t e = at + (uint32_t)i * 6;
+        if ((int16_t)MEM_R16(e) == item) n += MEM_R16(e + 4) ? MEM_R16(e + 4) : 1;
+    }
+    return n;
+}
+
+static int owned(int16_t item) {
+    return count_places(TOOL_HAND, 1, item) + count_places(BAG_TOOLS, 8, item)
+         + count_places(BAG_ITEMS, 2 << MEM_R16(BAG_SIZE), item) + fridge_count(item)
+         + count_places(TOOL_CHEST, 64, item) + count_places(CABINET, 64, item);
+}
+
+void shop_count_ask(CPU *c) {
+    if (!g_cfg.shopcount || g_view2_run) return;
+    int16_t item = (int16_t)c->r[17];
+    if ((int16_t)c->r[18] != 0 || item <= 0) return;
+    shop_count_text = (int)(c->r[5] & 0xFFFF);
+    shop_count_item = item;
+}
+
+void shop_count_text_loaded(void) {
+    if (shop_count_text < 0 || g_view2_run) return;
+    if (MEM_R32(TEXT_NO_NOW) != (uint32_t)shop_count_text) {
+        shop_count_text = -1;
+        return;
+    }
+    shop_count_text = -1;
+    static const char *const have[6] = { "You have: %d", "Você tem: %d", "Kamu punya: %d",
+                                         "Du hast: %d", "Tienes: %d", "もっている: %d" };
+    char line[48];
+    int n = owned((int16_t)shop_count_item);
+    snprintf(line, sizeof line, have[g_game_lang >= 0 && g_game_lang < 6 ? g_game_lang : 0], n);
+    text_add_line(line);
+    LOGI("shopcount: item %d, has %d", shop_count_item, n);
 }
 
 /* Storm-proof greenhouse (sturdygreenhouse): on a typhoon / blizzard night (800DE254, weather

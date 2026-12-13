@@ -574,6 +574,8 @@ MODULE_SITE_HOOKS = {
                 # 8011C468) and the payment (a0 = minus the price, 8011C514) (runtime/fixes.c)
                 0x8011C470: 'R[16] = bulk_food_yes(c, R[16]);',
                 0x8011C514: 'R[4] = bulk_food_pay(c, R[4]);',
+                # shopcount: the question's text set (8011C384, in its jal's delay slot: a1 the text)
+                0x8011C388: 'shop_count_ask(c);',
                 0x8011BC54: 'R[4] = bulk_feed_most(c, R[4]);',   # fodder / chicken feed: how many (a0 = 99)
                 # ... and at the winery (shop 19, 80119AF0): the item chosen (a0 of its price,
                 # 80119CF8), its payment (a0 = minus the price, 80119CFC), the thanks' text and the
@@ -735,7 +737,7 @@ MODULE_ENTRY_HOOKS['GF_FARM'][0x801105C8] = 'sprite_pick_from(c);'  # a sprite p
 MODULE_ENTRY_HOOKS['GF_FARM'][0x80110658] = 'if (sprite_pick_bed(c)) return;'  # ... the nearest
 MODULE_ENTRY_HOOKS['GF_FARM'][0x801103E8] = 'sprite_face_bed(c);'  # a sprite waters the bed ahead ...
 MODULE_ENTRY_HOOKS['GF_FARM'][0x8011031C] = 'sprite_face_bed(c);'  # ... or harvests it: facing it
-SITE_HOOKS[0x80022A94] = 'sprite_text_loaded(); build_text_loaded(); birthday_text_loaded(); outfit_text_loaded(); fridge_text_loaded(); shipbin_text_loaded();'
+SITE_HOOKS[0x80022A94] = 'sprite_text_loaded(); build_text_loaded(); birthday_text_loaded(); outfit_text_loaded(); fridge_text_loaded(); shipbin_text_loaded(); shop_count_text_loaded();'
 ENTRY_HOOKS[0x80022B98] = 'sprite_text_tick(c); outfit_text_tick(c);'
 SITE_HOOKS[0x80022CDC] = 'sprite_menu_answered(c, R[4]); build_menu_answered(R[4]); outfit_menu_answered(c, R[4]);'   # a menu's answer, just stored at gp+836
 # The carpenter's building order (buildorder, runtime/buildorder.c; site hooks run after their
