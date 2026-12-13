@@ -875,3 +875,34 @@ void sprite_text_tick(CPU *c) {
     MEM_W16(TEXT_BUF + (uint32_t)count_at * 2, game_digit(how_many));
     game_call(c, SOUND, 5, 0);
 }
+
+/* The sheep's wool kept for the Sheep Festival (festivalwool). The calendar's festivals (a table of
+ * 18 from 80126F8C: season, day 0-29, text) have it on day 20 of autumn (season 2), the 21st; the
+ * wool (+180 of the animal) grows one a night and is ready at 7. From the 14th to the festival the
+ * Harvest Sprites' pick of an animal to care for (80110944, on screen and off: v0 the wool, loaded
+ * at 80110AE8) sees the sheep's wool as not ready, so a sheep shorn by them before the 14th has its
+ * wool again for Barley; the shearing itself, when a sprite does it, leaves it too. The farmer's
+ * own shears are not changed. */
+#define SHEEP 357
+#define SEASON 0x80070CF2u        /* the season (0 spring .. 3 winter) */
+#define DAY 0x80070CF4u           /* the day of the season, 0-29 */
+#define AUTUMN 2
+#define WOOL_KEEP_FROM 13          /* the 14th of autumn (days are 0-29) */
+#define SHEEP_FESTIVAL 20          /* the 21st */
+
+static int wool_kept(void) {
+    int season = (int16_t)MEM_R16(SEASON), day = (int16_t)MEM_R16(DAY);
+    return g_cfg.festivalwool && season == AUTUMN && day >= WOOL_KEEP_FROM && day <= SHEEP_FESTIVAL;
+}
+
+uint32_t sprite_wool_ready(uint32_t wool, uint32_t rec) {
+    return MEM_R16(rec) == SHEEP && wool_kept() ? 0 : wool;
+}
+
+/* The shearing (the sheep's action 8, 800E1404: wool loaded at 800E144C, the sheep in s0) is the
+ * sprites' own: +182 is the sprite at it (its +172), -1 nobody. A sprite in the barn brushes each
+ * sheep it goes to (action 6, from 8010FD48) and then starts action 8 on it (8010FE4C) whatever the
+ * pick above saw, so the wool is kept here too. */
+uint32_t sprite_wool_shear(uint32_t wool, uint32_t rec) {
+    return MEM_R16(rec) == SHEEP && (int16_t)MEM_R16(rec + 182) >= 0 && wool_kept() ? 0 : wool;
+}

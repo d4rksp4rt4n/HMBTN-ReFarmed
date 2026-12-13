@@ -570,6 +570,13 @@ MODULE_SITE_HOOKS = {
                 # the Harvest Sprites' spots at home (80110E34 copies one to the sprite in a0): the
                 # spot's z, loaded at 80110E78, for the yellow one moves it off the chair (runtime/fixes.c)
                 0x80110E78: 'R[6] = sprite_spot_z(R[6], R[4]);',
+                # the Harvest Sprites' pick of an animal to care for (80110944, on screen and off): a
+                # sheep is picked for its wool when its +180 (loaded at 80110AE8, a1 the animal) is 7
+                # or more; before the Sheep Festival it is left (festivalwool, runtime/sprites.c)
+                0x80110AE8: 'R[2] = sprite_wool_ready(R[2], R[5]);',
+                # ... and the shearing itself (the sheep's action 8, 800E1404, its wool loaded at 800E144C,
+                # s0 the sheep): a sprite brushing a sheep in the barn shears it too, picked or not
+                0x800E144C: 'R[2] = sprite_wool_shear(R[2], R[16]);',
                 # bulk food: the shelf's buy question (8011C298): its yes / no (s0 after the jal at
                 # 8011C468) and the payment (a0 = minus the price, 8011C514) (runtime/fixes.c)
                 0x8011C470: 'R[16] = bulk_food_yes(c, R[16]);',

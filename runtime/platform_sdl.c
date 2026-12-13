@@ -241,6 +241,7 @@ static void parse_script(const char *s) {
             g_cfg.bagstack = 0;                 /* nor bagstack= */
             g_cfg.shipopen = 0;                 /* nor shipopen= */
             g_cfg.pileamount = 0;               /* nor pileamount= */
+            g_cfg.festivalwool = 0;             /* nor festivalwool= */
             g_cfg.bigfridge = 0;                /* nor bigfridge= */
             g_jukebox = 0;                      /* nor jukebox= */
             g_cfg.animalmarks = 0;              /* nor animalmarks= */
@@ -286,6 +287,7 @@ static void parse_script(const char *s) {
         if (!strncmp(tok, "bagstack=", 9)) { g_cfg.bagstack = atoi(tok + 9); continue; }
         if (!strncmp(tok, "shipopen=", 9)) { g_cfg.shipopen = atoi(tok + 9); continue; }
         if (!strncmp(tok, "pileamount=", 11)) { g_cfg.pileamount = atoi(tok + 11); continue; }
+        if (!strncmp(tok, "festivalwool=", 13)) { g_cfg.festivalwool = atoi(tok + 13); continue; }
         if (!strncmp(tok, "bigfridge=", 10)) { g_cfg.bigfridge = atoi(tok + 10); continue; }
         if (!strncmp(tok, "jukebox=", 8)) { jukebox_set(atoi(tok + 8)); continue; }
         if (!strncmp(tok, "jukebox@", 8)) {
@@ -699,6 +701,7 @@ int platform_init(void) {
             if (g_cfg.bagstack) fprintf(rec_file, "bagstack=%d\n", g_cfg.bagstack);
             if (g_cfg.shipopen) fprintf(rec_file, "shipopen=%d\n", g_cfg.shipopen);
             if (g_cfg.pileamount) fprintf(rec_file, "pileamount=%d\n", g_cfg.pileamount);
+            if (g_cfg.festivalwool) fprintf(rec_file, "festivalwool=%d\n", g_cfg.festivalwool);
             if (g_cfg.bigfridge) fprintf(rec_file, "bigfridge=%d\n", g_cfg.bigfridge);
             if (g_jukebox) fprintf(rec_file, "jukebox=%d\n", g_jukebox);   /* the music changes the game's RAM */
             if (g_cfg.animalmarks) fprintf(rec_file, "animalmarks=%d\n", g_cfg.animalmarks);

@@ -329,6 +329,8 @@ void sprite_update(CPU *c);
 void sprite_pick_from(CPU *c);
 int sprite_pick_bed(CPU *c);
 uint32_t sprite_walk_way(CPU *c, uint32_t way);
+uint32_t sprite_wool_ready(uint32_t wool, uint32_t rec);     /* festivalwool */
+uint32_t sprite_wool_shear(uint32_t wool, uint32_t rec);     /* festivalwool */
 void sprite_face_bed(CPU *c);
 uint32_t bulk_food_pay(CPU *c, uint32_t minus_price);
 uint32_t greenhouse_storm(uint32_t breaks);
