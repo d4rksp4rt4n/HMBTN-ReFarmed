@@ -32,6 +32,8 @@
 #define PAGE 0x8012720Eu
 #define FRIEND_PAGE 8
 #define PAGES 8                     /* the game's */
+#define ANIMAL_PAGE (FRIEND_PAGE + (g_cfg.friendpage ? 1 : 0))
+#define LAST_PAGE (PAGES - 1 + (g_cfg.friendpage ? 1 : 0) + (g_cfg.petstats ? 1 : 0))
 #define PEOPLE 0x80076220u
 #define PERSON_SIZE 0x1D4u
 #define PAD_NEW 0x8005E3A8u         /* -> the pad's new presses (+0) */
@@ -130,11 +132,16 @@ static uint32_t put_text(uint32_t at, const char *s) {
 }
 
 static const char *word(int i) {
-    static const char *const en[] = { "Friendships", "Talked", "Gift", "Doctor", "of", "Points" };
-    static const char *const pt[] = { "Amizades da cidade", "Falou", "Presente", "Doutor", "de", "Pontos" };
-    static const char *const id[] = { "Pertemanan", "Bicara", "Hadiah", "Dokter", "dari", "Poin" };
-    static const char *const es[] = { "Amistades", "Habló", "Regalo", "Doctor", "de", "Puntos" };
-    static const char *const ja[] = { "友好度", "会話", "プレゼント", "ドクター", "／", "ポイント" };
+    static const char *const en[] = { "Friendships", "Talked", "Gift", "Doctor", "of", "Points", "Training", "Trained",
+                                      "Animals", "Dog", "Horse", "Cow", "Sheep", "Chicken", "Brushed", "Petted", "Whistled", "Fed", "Milked", "Sheared" };
+    static const char *const pt[] = { "Amizades da cidade", "Falou", "Presente", "Doutor", "de", "Pontos", "Treino", "Treinou",
+                                      "Animais", "Cachorro", "Cavalo", "Vaca", "Ovelha", "Galinha", "Escovou", "Carinho", "Assobio", "Ração", "Ordenha", "Tosa" };
+    static const char *const id[] = { "Pertemanan", "Bicara", "Hadiah", "Dokter", "dari", "Poin", "Latihan", "Dilatih",
+                                      "Hewan", "Anjing", "Kuda", "Sapi", "Domba", "Ayam", "Disikat", "Dielus", "Siulan", "Diberi makan", "Diperah", "Dicukur" };
+    static const char *const es[] = { "Amistades", "Habló", "Regalo", "Doctor", "de", "Puntos", "Entreno", "Entrenó",
+                                      "Animales", "Perro", "Caballo", "Vaca", "Oveja", "Gallina", "Cepillado", "Mimos", "Silbido", "Pienso", "Leche", "Esquila" };
+    static const char *const ja[] = { "友好度", "会話", "プレゼント", "ドクター", "／", "ポイント", "トレーニング", "クンレン",
+                                      "ドウブツ", "イヌ", "ウマ", "ウシ", "ヒツジ", "ニワトリ", "ブラシ", "ナデナデ", "クチブエ", "エサ", "チチシボリ", "ケガリ" };
     return GAME_PT ? pt[i] : g_game_lang == 2 ? id[i] : g_game_lang == 4 ? es[i] : GAME_JA ? ja[i] : en[i];
 }
 
@@ -163,11 +170,14 @@ static void farm_title(void) {
 
 /* the title's text, where the menu's routine is about to draw it (a1 at 800FC220) */
 uint32_t friend_title(CPU *c, uint32_t text) {
+    (void)c;
     int friends = g_cfg.friendpage && (int16_t)MEM_R16(PAGE) == FRIEND_PAGE;
-    if (!friends && !GAME_PT) return text;
+    int animals = g_cfg.petstats && (int16_t)MEM_R16(PAGE) == ANIMAL_PAGE;
+    if (!friends && !animals && !GAME_PT) return text;
     keep();
     title_kept = 1;
-    if (friends) put_text(TEXT_BUF, word(0));
+    if (animals) put_text(TEXT_BUF, word(8));
+    else if (friends) put_text(TEXT_BUF, word(0));
     else farm_title();
     return TEXT_BUF;
 }
@@ -181,14 +191,14 @@ void friend_title_drawn(void) {
 /* Right past the last page (v0 = page < 8 at 800FE9E0) and Left before the first (v0 = the page,
  * at 800FEAB0, before it is made 7 when below 0) */
 uint32_t friend_next_wrap(uint32_t lt) {
-    if (!g_cfg.friendpage) return lt;
-    return (int16_t)MEM_R16(PAGE) < PAGES + 1;
+    if (!g_cfg.friendpage && !g_cfg.petstats) return lt;
+    return (int16_t)MEM_R16(PAGE) <= LAST_PAGE;
 }
 
 uint32_t friend_prev_wrap(uint32_t page) {
-    if (!g_cfg.friendpage || (int32_t)page >= 0) return page;
-    MEM_W16(PAGE, FRIEND_PAGE);
-    return FRIEND_PAGE;
+    if ((!g_cfg.friendpage && !g_cfg.petstats) || (int32_t)page >= 0) return page;
+    MEM_W16(PAGE, (uint16_t)LAST_PAGE);
+    return (uint32_t)LAST_PAGE;
 }
 
 static void text(CPU *c, uint32_t ot, uint32_t buf, const char *s, int x, int y) {
@@ -421,6 +431,19 @@ static void menu_icon(CPU *c, uint32_t ot, int k, int x, int y) {
     SPRITE_TAG(p + 12);
 }
 
+static void animal_name(CPU *c, uint32_t ot, uint32_t rec, int y) {
+    keep();
+    uint32_t at = TEXT_BUF;
+    for (int i = 0; i < 9; i++, at += 2) {
+        uint16_t h = MEM_R16(rec + 4 + (uint32_t)i * 2);
+        if (h == 0xFFFF) break;
+        MEM_W16(at, h);
+    }
+    MEM_W16(at, 0xFFFF);
+    call4(c, TEXT_AT, ot, TEXT_BUF, LIST_X, (uint32_t)y);
+    put_back();
+}
+
 static void row(CPU *c, uint32_t ot, uint32_t buf, int who, int y) {
     text(c, ot, buf, name_of(who), LIST_X, y);
     int hearts;
@@ -481,10 +504,190 @@ static int face_load(CPU *c, int face) {
     return 1;
 }
 
+/* The animals' page (petstats): one more page in the START menu, after the friendships' (or in its
+ * place), with the dog, the horse, the cows and sheep and the chickens: the name, the hearts and,
+ * by the one under the cursor, what they are, the dog's and the horse's training and the day's
+ * cares. Their records (the game's): the dog at 800759E4 and the horse at 80075AD4 (240 bytes), the
+ * cows and sheep 20 of 184 at 800749F4 (352-355 cows, 356-358 sheep), the chickens 10 of 180 at
+ * 800742EC; each: +0 the kind (0 none), +4 the name (9 glyphs), +22 the affection (0-255), +52 the
+ * flags (0x20 the dog played with the ball / the horse ridden today: its training goes up that
+ * night), +172 the dog's and the horse's training (0-255; dog.c). +52 0x2 and 0x4 are the day's
+ * cares, each +2 affection that night (none of 0x26: -1): for the cows and sheep 0x2 talked
+ * to and 0x4 brushed; the chickens only count 0x1, fed (+10 that night, -20 without: 800E23C4),
+ * which the night sets (800E2288): each hen in the hen house (area kind 4) not fed yet, in the
+ * records' order, takes one of the filled feed boxes (10 bytes at 8007130E, emptied); so in the
+ * day a hen shows fed when there will be a box for her (hen_fed); 0x8 a cow milked or a sheep
+ * sheared today (800DF8B8, 800EDB24); for the dog and the horse 0x2 is coming when whistled for (80109A70,
+ * 8010B994) and 0x4 the dog petted (picked up, 80109E64) or the horse brushed (8010BB18). Talking
+ * to the horse sets nothing (marks.c keeps that day: horse_talked_today). */
+#define DOG_REC 0x800759E4u
+#define HORSE_REC 0x80075AD4u
+#define HERD 0x800749F4u
+#define HERD_SIZE 184u
+#define HERD_N 20u
+#define HENS 0x800742ECu
+#define HEN_SIZE 180u
+#define HENS_N 10u
+#define ANIMALS_MAX 32
+enum { A_DOG, A_HORSE, A_COW, A_SHEEP, A_HEN };
+
+static int a_top[3], a_sel[3], a_here[3];
+
+static int animals_list(uint32_t *recs, int *kinds) {
+    int n = 0;
+    if (MEM_R16(DOG_REC)) { recs[n] = DOG_REC; kinds[n++] = A_DOG; }
+    if (MEM_R16(HORSE_REC)) { recs[n] = HORSE_REC; kinds[n++] = A_HORSE; }
+    for (uint32_t i = 0; i < HERD_N; i++) {
+        uint32_t r = HERD + i * HERD_SIZE;
+        uint16_t k = MEM_R16(r);
+        if (!k) continue;
+        recs[n] = r;
+        kinds[n++] = k >= 356 ? A_SHEEP : A_COW;
+    }
+    for (uint32_t i = 0; i < HENS_N; i++) {
+        uint32_t r = HENS + i * HEN_SIZE;
+        if (!MEM_R16(r)) continue;
+        recs[n] = r;
+        kinds[n++] = A_HEN;
+    }
+    return n;
+}
+
+static int affection_of(uint32_t rec) {
+    int a = (int16_t)MEM_R16(rec + 22);
+    return a < 0 ? 0 : a > 255 ? 255 : a;
+}
+
+#define FEED_BOXES 0x8007130Eu
+#define COOP_KIND 4
+
+/* a hen fed today, or one there is a filled feed box for tonight (as 800E2288 hands them out) */
+static int hen_fed(uint32_t rec) {
+    if (MEM_R32(rec + 52) & 0x1u) return 1;
+    if ((int16_t)MEM_R16(rec + 48) != COOP_KIND) return 0;
+    int boxes = 0, before = 0;
+    for (uint32_t i = 0; i < 10; i++) boxes += MEM_R8(FEED_BOXES + i) != 0;
+    for (uint32_t i = 0; i < HENS_N; i++) {
+        uint32_t r = HENS + i * HEN_SIZE;
+        if (r == rec) break;
+        if (MEM_R16(r) && (int16_t)MEM_R16(r + 48) == COOP_KIND && !(MEM_R32(r + 52) & 0x1u)) before++;
+    }
+    return before < boxes;
+}
+
+/* talked to today (the dog: petted; a chicken: fed) */
+static int animal_talked(uint32_t rec, int kind) {
+    if (kind == A_HORSE) return horse_talked_today();
+    if (kind == A_HEN) return hen_fed(rec);
+    return (MEM_R32(rec + 52) & (kind == A_DOG ? 0x4u : kind == A_HEN ? 0x1u : 0x2u)) != 0;
+}
+
+static void animal_row(CPU *c, uint32_t ot, uint32_t rec, int kind, int y) {
+    animal_name(c, ot, rec, y);
+    int hearts = affection_of(rec) / 25;
+    if (glyph_known) {
+        uint32_t p = call4(c, ALLOC_AT, 10 * GLYPH_SIZE, 0, 0, 0);
+        for (int i = 0; i < 10; i++)
+            p = i < hearts ? glyph(c, ot, p, HEART_FULL, HEARTS_X + i * HEART_STEP, y, PAL_RED, RGB(128, 128, 128))
+                           : glyph(c, ot, p, HEART_EMPTY, HEARTS_X + i * HEART_STEP, y, PAL_INK, RGB(128, 128, 128));
+    }
+    if (animal_talked(rec, kind)) menu_icon(c, ot, ICON_TALK, ICONS_X, y);
+}
+
+/* a word and a tick or "-" in the panel's column */
+static void care_line(CPU *c, uint32_t ot, uint32_t buf, uint32_t fsp, const char *w, int done, int y) {
+    c->r[29] = fsp;
+    text(c, ot, buf, w, PANEL_X, y);
+    c->r[29] = fsp;
+    if (done) menu_icon(c, ot, ICON_TICK, MARK_COL, y);
+    else text(c, ot, buf, "-", MARK_COL + 2, y);
+}
+
+static uint32_t animal_page(CPU *c) {
+    int s = slot();
+    uint32_t regs[32], hi = c->hi, lo = c->lo, sp = c->r[29];
+    memcpy(regs, c->r, sizeof regs);
+    if (!a_here[s]) a_top[s] = a_sel[s] = 0;
+    a_here[s] = 1;
+    uint32_t recs[ANIMALS_MAX];
+    int kinds[ANIMALS_MAX];
+    int count = animals_list(recs, kinds);
+    uint32_t pressed = MEM_R32(MEM_R32(PAD_NEW));
+    int was = a_sel[s];
+    if (pressed & PAD_UP) a_sel[s]--;
+    if (pressed & PAD_DOWN) a_sel[s]++;
+    if (a_sel[s] > count - 1) a_sel[s] = count - 1;
+    if (a_sel[s] < 0) a_sel[s] = 0;
+    if (a_sel[s] < a_top[s]) a_top[s] = a_sel[s];
+    if (a_sel[s] > a_top[s] + ROWS - 1) a_top[s] = a_sel[s] - ROWS + 1;
+    uint32_t fsp = sp - 0x100, buf = TEXT_BUF;
+    char line[24];
+    if (a_sel[s] != was) {
+        c->r[29] = fsp;
+        call4(c, SOUND_AT, 5, 0, 0, 0);
+    }
+    uint32_t base = MEM_R32(MEM_R32(GFX) + 216), ot = base + 84;
+    for (int i = 0; i < ROWS && a_top[s] + i < count; i++) {
+        c->r[29] = fsp;
+        animal_row(c, ot, recs[a_top[s] + i], kinds[a_top[s] + i], LIST_Y + ROW_H * i);
+    }
+    if (count) {
+        int who = a_sel[s], kind = kinds[who];
+        uint32_t rec = recs[who], flags = MEM_R32(rec + 52);
+        c->r[29] = fsp;
+        tile(c, base + 100, LIST_X - 6, LIST_Y + ROW_H * (who - a_top[s]) - 1, ICONS_X + 2 * ICON_STEP - LIST_X + 6, ROW_H,
+             RGB(232, 196, 136));
+        c->r[29] = fsp;
+        text(c, ot, buf, word(9 + kind), PANEL_X, PORTRAIT_Y + 4);
+        int y = PORTRAIT_Y + 58;
+        if (kind == A_DOG || kind == A_HORSE) {     /* the training, and whether today counts for it */
+            c->r[29] = fsp;
+            text(c, ot, buf, word(6), PANEL_X, PORTRAIT_Y + 24);
+            int t = (int16_t)MEM_R16(rec + 172);
+            snprintf(line, sizeof line, GAME_JA ? "%d%s255" : "%d %s 255", t < 0 ? 0 : t, word(4));
+            c->r[29] = fsp;
+            text(c, ot, buf, line, PANEL_X + 8, PORTRAIT_Y + 38);
+            care_line(c, ot, buf, fsp, word(7), flags & 0x20, y);
+            y += 13;
+        }
+        if (kind == A_DOG || kind == A_HORSE) {     /* came when whistled for */
+            care_line(c, ot, buf, fsp, word(16), flags & 0x2, y);
+            y += 13;
+        }
+        if (kind == A_HORSE || kind == A_COW || kind == A_SHEEP) {
+            care_line(c, ot, buf, fsp, word(14), flags & 0x4, y);
+            y += 13;
+        }
+        if (kind == A_COW || kind == A_SHEEP) {     /* milked / sheared */
+            care_line(c, ot, buf, fsp, word(kind == A_COW ? 18 : 19), flags & 0x8, y);
+            y += 13;
+        }
+        care_line(c, ot, buf, fsp, word(kind == A_DOG ? 15 : kind == A_HEN ? 17 : 1), animal_talked(rec, kind), y);
+        snprintf(line, sizeof line, GAME_JA ? "%d%s" : "%d %s", affection_of(rec), word(5));
+        int len = 0;
+        for (const char *q = line; *q; q++) len += (*q & 0xC0) != 0x80;
+        int px = 300 - len * (GAME_JA ? 12 : 8);
+        c->r[29] = fsp;
+        text(c, ot, buf, line, px < PANEL_X ? px : PANEL_X, PORTRAIT_Y + 114);
+        snprintf(line, sizeof line, GAME_JA ? "%d%s%d" : "%d %s %d", who + 1, word(4), count);
+        c->r[29] = fsp;
+        text(c, ot, buf, line, PANEL_X, LIST_Y + ROW_H * (ROWS - 1));
+    }
+    memcpy(c->r, regs, sizeof regs);
+    c->hi = hi;
+    c->lo = lo;
+    return NOTHING;
+}
+
 /* the page's routine, loaded at 800FC2D4 (v1): on the new page, the page is drawn and the routine
  * called is an empty one */
 uint32_t friend_page(CPU *c, uint32_t routine) {
     int s = slot();
+    if (g_cfg.petstats && (int16_t)MEM_R16(PAGE) == ANIMAL_PAGE) {
+        here[s] = 0;
+        return animal_page(c);
+    }
+    a_here[s] = 0;
     if (!g_cfg.friendpage || (int16_t)MEM_R16(PAGE) != FRIEND_PAGE) {
         here[s] = 0;
         return routine;
@@ -505,6 +708,7 @@ uint32_t friend_page(CPU *c, uint32_t routine) {
     if (sel[s] < top[s]) top[s] = sel[s];
     if (sel[s] > top[s] + ROWS - 1) top[s] = sel[s] - ROWS + 1;
     uint32_t fsp = sp - 0x100, buf = TEXT_BUF;
+    char line[24];
     if (sel[s] != was) {
         c->r[29] = fsp;
         call4(c, SOUND_AT, 5, 0, 0, 0);
@@ -524,7 +728,6 @@ uint32_t friend_page(CPU *c, uint32_t routine) {
         call4(c, PORTRAIT_AT, ot, PANEL_X, PORTRAIT_Y, people[who].face);
     }
     uint16_t today = MEM_R16(PEOPLE + people[who].id * PERSON_SIZE + 30);
-    char line[24];
     for (int k = 0; k < 2; k++) {   /* "Talked" / "Gift", then a tick or "-" in a column */
         int y = PORTRAIT_Y + 86 + k * 14;
         c->r[29] = fsp;

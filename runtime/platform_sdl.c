@@ -247,6 +247,8 @@ static void parse_script(const char *s) {
             g_cfg.mailmark = 0;                 /* nor mailmark= */
             g_cfg.tvmark = 0;                   /* nor tvmark= */
             g_cfg.nowilddog = 0;                /* nor nowilddog= */
+            g_cfg.dogfollow = 0;                /* nor dogfollow= */
+            g_cfg.petstats = 0;                 /* nor petstats= */
             g_cfg.eggmarks = 0;                 /* nor eggmarks= */
             g_cfg.outfitshop = 0;               /* nor outfitshop= */
             g_cfg.dualshock = 0;                /* nor dualshock=: a digital pad then */
@@ -298,6 +300,8 @@ static void parse_script(const char *s) {
         if (!strncmp(tok, "mailmark=", 9)) { g_cfg.mailmark = atoi(tok + 9); continue; }
         if (!strncmp(tok, "tvmark=", 7)) { g_cfg.tvmark = atoi(tok + 7); continue; }
         if (!strncmp(tok, "nowilddog=", 10)) { g_cfg.nowilddog = atoi(tok + 10); continue; }
+        if (!strncmp(tok, "dogfollow=", 10)) { g_cfg.dogfollow = atoi(tok + 10); continue; }
+        if (!strncmp(tok, "petstats=", 9)) { g_cfg.petstats = atoi(tok + 9); continue; }
         if (!strncmp(tok, "eggmarks=", 9)) { g_cfg.eggmarks = atoi(tok + 9); continue; }
         if (!strncmp(tok, "outfitshop=", 11)) { g_cfg.outfitshop = atoi(tok + 11); continue; }
         if (!strncmp(tok, "randomnames=", 12)) { g_cfg.randomnames = atoi(tok + 12); continue; }
@@ -705,6 +709,8 @@ int platform_init(void) {
             if (g_cfg.mailmark) fprintf(rec_file, "mailmark=%d\n", g_cfg.mailmark);
             if (g_cfg.tvmark) fprintf(rec_file, "tvmark=%d\n", g_cfg.tvmark);
             if (g_cfg.nowilddog) fprintf(rec_file, "nowilddog=%d\n", g_cfg.nowilddog);
+            if (g_cfg.dogfollow) fprintf(rec_file, "dogfollow=%d\n", g_cfg.dogfollow);
+            if (g_cfg.petstats) fprintf(rec_file, "petstats=%d\n", g_cfg.petstats);
             if (g_cfg.eggmarks) fprintf(rec_file, "eggmarks=%d\n", g_cfg.eggmarks);
             if (g_cfg.outfitshop) fprintf(rec_file, "outfitshop=%d\n", g_cfg.outfitshop);
             if (g_cfg.randomnames) fprintf(rec_file, "randomnames=%d\n", g_cfg.randomnames);

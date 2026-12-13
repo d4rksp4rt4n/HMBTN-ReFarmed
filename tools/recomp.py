@@ -793,6 +793,10 @@ MODULE_SITE_HOOKS['GF_FARM'].update({a: 'mail_mark(c);' for a in (0x800CA4CC, 0x
 # of the branch after the rand(10) of 800CFA48) and the dog itself (object 347, 800CE744)
 MODULE_SITE_HOOKS['GF_FARM'][0x800CFAAC] = 'R[3] = wild_dog_mark(R[3]);'
 MODULE_ENTRY_HOOKS['GF_FARM'][0x800CE744] = 'if (wild_dog_skip(c)) return;'
+# The dog follows you (dogfollow, runtime/dog.c): the whistle handed over (entry of 800D2764, a0 1 the
+# dog's) and each frame of the farm's areas (entry of 800D2710)
+MODULE_ENTRY_HOOKS['GF_FARM'][0x800D2764] = 'dog_whistled(c);'
+MODULE_ENTRY_HOOKS['GF_FARM'][0x800D2710] = 'dog_follow_tick(c);'
 # Piles in the rucksack (bagstack, runtime/fixes.c; site hooks run after their instruction): R2's
 # "is the last place free" (800CB674) and its copy of the hands there (800C6328), R2 taking the
 # first place (back from 800C9DE8 at 800C8F44), and the number drawn on a place of the storage menus
