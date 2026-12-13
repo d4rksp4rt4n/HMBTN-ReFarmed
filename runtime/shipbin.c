@@ -7,7 +7,8 @@
  * the count of its kind (800F3C9C: 25 halfwords from 800711C4, up to 999; items 161-163 also count
  * at 80070D14, 200 of them is event 95). The basket (800F3E44 puts an item in: up to 30, its
  * count at 800712C0, its kinds from +2, its gold at +52) goes into the bin whole (800F3EF0). Both
- * are undone exactly: the price comes from the item alone.
+ * are undone exactly: the price comes from the item alone. The counts stop at 999: what went in past
+ * that did not count (B_UNCOUNTED), and taking it out takes the count down only for the rest.
  *
  * So the save does not change: the list of what went in is kept here, in RAM nothing uses (past
  * the wide greenhouse's rows; machine.c keeps it the same in both machines), with the bin's gold
@@ -64,6 +65,10 @@
 #define B_END (B_STASH + CABINET_PLACES * 6)
 #define B_TITLE B_END              /* the menu's title, the bin's name in the game's glyphs */
 #define B_TITLE_N 24u
+/* shared too (machine.c): of each kind, how many in the list did not count (shipped with the count
+ * already at 999), so taking them out does not take the count down */
+#define B_UNCOUNTED (BIN + 0x298u)  /* 25 halfwords, 8009CAC0 */
+#define SHIP_MOST 999
 #define STACK_MOST 99
 #define BIN_LOOK 6                  /* the X looks up to three times as far for a bin (halves of its step) */
 #define BIN_HIGH 300                /* from above the bin's top */
@@ -93,10 +98,25 @@ static void list_clear(void) {
     for (uint32_t i = 0; i < BIN_PLACES * 6; i += 2) MEM_W16(B_LIST + i, 0);
 }
 
+/* the list is no longer the bin's: nothing in it, nothing uncounted */
+static void list_reset(void) {
+    list_clear();
+    for (uint32_t k = 0; k < 25; k++) MEM_W16(B_UNCOUNTED + k * 2, 0);
+}
+
+/* n of an item go into the list: those past 999 its kind's count does not take */
+static void uncounted_add(CPU *c, int16_t item, int n) {
+    int32_t kind = (int32_t)call(c, ITEM_KIND, (uint16_t)item, 0);
+    if (kind < 0 || kind >= 25) return;
+    int over = (int)MEM_R16(SHIP_KINDS + (uint32_t)kind * 2) + n - SHIP_MOST;
+    if (over > n) over = n;
+    if (over > 0) MEM_W16(B_UNCOUNTED + (uint32_t)kind * 2, (uint16_t)(MEM_R16(B_UNCOUNTED + (uint32_t)kind * 2) + over));
+}
+
 /* the list is the bin's only while the bin's gold is the one it saw */
 static void list_check(void) {
     if (MEM_R32(SHIP_GOLD) == MEM_R32(B_GOLD)) return;
-    list_clear();
+    list_reset();
     MEM_W32(B_GOLD, MEM_R32(SHIP_GOLD));
 }
 
@@ -126,14 +146,19 @@ static void list_add(int16_t item, int n) {
 
 /* 800F3C3C (in 800F3BCC: the bin's gold just stored, v0 the item's price, s0 the item) */
 void ship_bin_shipped(CPU *c) {
-    if (!g_cfg.shipopen || closing) return;
+    if (!g_cfg.shipopen) return;
+    if (closing) {                  /* put in through the menu: its count is not yet up */
+        uncounted_add(c, (int16_t)c->r[16], 1);
+        return;
+    }
     uint32_t gold = MEM_R32(SHIP_GOLD);
     int right = gold - c->r[2] == MEM_R32(B_GOLD);
     if (MEM_R16(B_OPEN)) {          /* a sprite's, with the menu up: sold, not shown */
         if (right) MEM_W32(B_GOLD, gold);
         return;
     }
-    if (!right) list_clear();
+    if (!right) list_reset();
+    uncounted_add(c, (int16_t)c->r[16], 1);
     list_add((int16_t)c->r[16], 1);
     MEM_W32(B_GOLD, gold);
 }
@@ -162,8 +187,15 @@ void ship_bin_basket_in(void) {
         return;
     }
     list_check();
-    if (MEM_R16(B_BASKET_N) == have)
+    if (MEM_R16(B_BASKET_N) == have) {
+        /* 800F3EF0 adds the basket's counts (from BASKET + 2) to the kinds' and keeps them at 999 */
+        for (uint32_t k = 0; k < 25; k++) {
+            int over = (int)MEM_R16(SHIP_KINDS + k * 2) + (int)MEM_R16(BASKET + 2 + k * 2) - SHIP_MOST;
+            if (over > (int)MEM_R16(BASKET + 2 + k * 2)) over = MEM_R16(BASKET + 2 + k * 2);
+            if (over > 0) MEM_W16(B_UNCOUNTED + k * 2, (uint16_t)(MEM_R16(B_UNCOUNTED + k * 2) + over));
+        }
         for (uint32_t i = 0; i < have; i++) list_add((int16_t)MEM_R16(B_BASKET + i * 2), 1);
+    }
     MEM_W32(B_GOLD, MEM_R32(SHIP_GOLD) + MEM_R32(BASKET_GOLD));
     MEM_W16(B_BASKET_N, 0);
 }
@@ -268,9 +300,13 @@ static void unship(CPU *c, int16_t item, int n) {
     uint32_t price = call(c, ITEM_VALUE, (uint16_t)item, 0) * (uint32_t)n, gold = MEM_R32(SHIP_GOLD);
     MEM_W32(SHIP_GOLD, gold > price ? gold - price : 0);
     int32_t kind = (int32_t)call(c, ITEM_KIND, (uint16_t)item, 0);
-    if (kind >= 0) {
-        uint32_t k = SHIP_KINDS + (uint32_t)kind * 2;
+    if (kind >= 0 && kind < 25) {   /* first the ones that did not count */
+        uint32_t k = SHIP_KINDS + (uint32_t)kind * 2, u = B_UNCOUNTED + (uint32_t)kind * 2;
+        int free_ = MEM_R16(u) < n ? MEM_R16(u) : n;
+        MEM_W16(u, (uint16_t)(MEM_R16(u) - free_));
+        n -= free_;
         MEM_W16(k, MEM_R16(k) > n ? MEM_R16(k) - n : 0);
+        n += free_;
     }
     if (item >= 161 && item <= 163) MEM_W16(FISH_COUNT, MEM_R16(FISH_COUNT) > n ? MEM_R16(FISH_COUNT) - n : 0);
 }
