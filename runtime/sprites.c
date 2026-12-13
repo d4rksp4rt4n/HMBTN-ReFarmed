@@ -11,8 +11,8 @@
  * (+188). The hire menu (8010E6E8, state +40: 0 the job's answer, 2 shows the days question, 3 its
  * answer, 5 "never mind") asks the job, then how many days.
  *
- * With the option, sprites work in spring too, their skills are kept at the highest (255), they
- * work spritespeed times as fast (1-6, 3 by default), and the Chef always asks: after the job he asks how
+ * With the option, sprites work in spring too, their skills are kept at least at the spriteskill
+ * level's (see sprite_night), they work spritespeed times as fast (1-6, 3 by default), and the Chef always asks: after the job he asks how
  * many of the sprites still free (left / right in his menu) and for how long, 1 week (200G a sprite)
  * or 30 days (450G a sprite), takes the money and sends that many to the same job (the others
  * first, the Chef himself last, so he stays home for the rest while any are left). The questions
@@ -129,12 +129,25 @@ static uint32_t game_call(CPU *c, uint32_t at, uint32_t a0, uint32_t a1) {
     return v;
 }
 
-/* the night (8010CB6C, a0 the sprite): every sprite's skill at the three jobs is the highest (the
- * routine adds a day's and keeps it at 255) */
+/* the night (8010CB6C, a0 the sprite; the routine then adds a day's to the jobs worked, up to 255):
+ * every sprite's skill at the three jobs is raised to the spriteskill level's, never lowered (it is
+ * in the save). What the skill does in the game: the beds harvested in a turn (skill / 50 + 0-2,
+ * 8010D35C), the beds watered (skill / 10 + 0-4, 8010D47C), the animals tended (skill / 50 or / 100
+ * and a little luck, 8010D67C...), the walk (faster from 200, 80110FA0) and the work's pace
+ * (skill / 52 picks it, 8011106C). Level 1 the game's own (+1 a day worked), 2 64, 3 128, 4 200
+ * (the faster walk), 5 255. */
+static int skill_floor(void) {
+    static const int floor_of[6] = { 0, 0, 64, 128, 200, 255 };
+    int v = g_cfg.spriteskill;
+    return floor_of[v < 1 ? 1 : v > 5 ? 5 : v];
+}
+
 void sprite_night(CPU *c) {
-    if (!g_cfg.spritehire || g_view2_run) return;
+    int floor = skill_floor();
+    if (!g_cfg.spritehire || g_view2_run || !floor) return;
     for (int i = 0; i < SPRITE_COUNT; i++)
-        for (uint32_t o = 174; o <= 178; o += 2) MEM_W16(sprite(i) + o, 255);
+        for (uint32_t o = 174; o <= 178; o += 2)
+            if (MEM_R16(sprite(i) + o) < floor) MEM_W16(sprite(i) + o, (uint16_t)floor);
 }
 
 /* a sprite's frame (entry of 8010CD80, a0 the sprite; its caller moves it next with 8010CAA8): one
