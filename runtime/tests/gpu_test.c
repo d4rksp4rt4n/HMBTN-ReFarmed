@@ -834,6 +834,22 @@ static void test_truecolor(void)
                 other += out[0][y * w4 + x] != out[1][y * w4 + x];
         }
     CHECK(other == 0, "truecolor: %ld sprite/copy/fill pixels changed", other);
+    g_truecolor = 1;    /* near black (5 bits 0, low bits 1..7) under a black fill / a blended black rect: black */
+    gpu_set_upscale(n);
+    for (t = 0; t < 2; t++) {
+        long lit = 0;
+        screen_320();
+        gp0(0x30000007); gp0(xy(0, 0)); gp0(0x00000300); gp0(xy(319, 0)); gp0(0x00030007); gp0(xy(0, 239));
+        if (t) {
+            gp0(0xE1000040);                         /* B-F */
+            gp0(0x62000000); gp0(xy(0, 0)); gp0(xy(320, 240));
+        } else
+            fill(0, 0, 320, 240, 0);
+        gpu_render_display(out[0], &w, &h);
+        for (x = 0; x < w4 * h4; x++)
+            lit += (out[0][x] & 0xFFFFFFu) != 0;
+        CHECK(lit == 0, "truecolor: %ld pixels not black under a black %s", lit, t ? "blend" : "fill");
+    }
     g_truecolor = 0;
     gpu_set_upscale(1);
     free(out[0]);
