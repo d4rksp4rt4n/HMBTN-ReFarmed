@@ -72,9 +72,18 @@
 #define ZACK_FLAG 103
 #define ZACK_TEXT 880u                            /* "the thing you ordered is here" (zack_text_no) */
 #define GIVE_THING 7                              /* 800E9D28's command */
+/* the queen bed (queenbed.c) sold the same way: the day ordered + 1 / DELIVERED in the halfword after ORDERED */
+#define BEDORD (ORDERED + 2u)
+#define BED_PRICE 10000
+#define BED_CARD_AT 0x7D00u
+#define BED_CARD_MARK 0x31304251u                 /* "QB01" */
+#define WIFE_FLAG 0x8007AFB8u                     /* word: 1 married (the farm score's page reads it) */
+#define CHILD_REC 0x800759E4u                     /* halfword: not 0 once there is a child */
+int queenbed_enabled(void);
 
-static int advert_text, offer_text;               /* our text is the next one loaded */
+static int advert_text, offer_text;               /* our text is the next one loaded (1 fridge, 2 bed) */
 static int zack_on = -1;                          /* the delivery borrowed, while it runs */
+static int zack_item;                             /* ... and for which item: 1 fridge, 2 bed */
 static int advert_seen_day = -1;                  /* the day the big fridge's advert was seen */
 
 static int today(void) {
@@ -92,19 +101,25 @@ static int big(void) {
 
 static int ev_flag(int n) { return (int)(MEM_R32(EV_FLAGS + (uint32_t)(n >> 5) * 4u) >> (n & 31)) & 1; }
 
-/* the delivery it borrows (0-7), -1 not now: ordered 3 days ago or more, not brought yet */
-static int zack_thing(void) {
-    if (!g_cfg.bigfridge || g_view2_run) return -1;
-    uint32_t o = MEM_R16(ORDERED);
-    if (!o || (o & DELIVERED) || today() < (int)o - 1 + DAYS) return -1;
-    for (int n = 7; n >= 0; n--)
-        if (!ev_flag(ZACK_FLAG + n)) return n;
+static int due(uint32_t o) { return o && !(o & DELIVERED) && today() >= (int)o - 1 + DAYS; }
+
+/* the delivery it borrows (0-7), -1 not now: ordered 3 days ago or more, not brought yet. The fridge
+ * takes the highest free kitchen thing's, the bed the lowest, so two never meet. *item = which. */
+static int zack_thing(int *item) {
+    if (g_view2_run) return -1;
+    int fr = g_cfg.bigfridge && due(MEM_R16(ORDERED)), bd = queenbed_enabled() && due(MEM_R16(BEDORD));
+    if (zack_on >= 0) { *item = zack_item; return zack_on; }   /* the one running */
+    int f = -1, b = -1;
+    if (fr) for (int n = 7; n >= 0; n--) if (!ev_flag(ZACK_FLAG + n)) { f = n; break; }
+    if (bd) for (int n = 0; n < 8; n++) if (!ev_flag(ZACK_FLAG + n) && n != f) { b = n; break; }
+    if (f >= 0) { *item = 1; return f; }
+    if (b >= 0) { *item = 2; return b; }
     return -1;
 }
 
 /* is the event done (800F1AE0's entry, a0 the event): the borrowed one is not */
 int fridge_zack_new(CPU *c) {
-    int n = zack_thing();
+    int it, n = zack_thing(&it);
     if (n < 0 || (c->r[4] & 0x3FFu) != ZACK_EVENT + (uint32_t)n) return 0;
     c->r[2] = 1;
     return 1;
@@ -112,7 +127,7 @@ int fridge_zack_new(CPU *c) {
 
 /* a condition (80104EC8's entry, a0): the borrowed thing is ordered */
 int fridge_zack_cond(CPU *c) {
-    int n = zack_thing();
+    int it, n = zack_thing(&it);
     if (n < 0 || (int16_t)c->r[4] != ZACK_COND + n) return 0;
     c->r[2] = 1;
     return 1;
@@ -121,26 +136,42 @@ int fridge_zack_cond(CPU *c) {
 /* an event starts (800F12D0's entry, a0 the event) */
 void fridge_zack_start(uint32_t ev) {
     if (g_view2_run) return;
-    int n = zack_thing();
-    if (n >= 0 && (ev & 0x3FFu) == ZACK_EVENT + (uint32_t)n) zack_on = n;   /* until given (or the card loads) */
+    int it, n = zack_thing(&it);
+    if (n >= 0 && (ev & 0x3FFu) == ZACK_EVENT + (uint32_t)n) { zack_on = n; zack_item = it; }   /* until given (or the card loads) */
 }
 
 /* an event's command (800E9D28's entry): the borrowed thing given is the big fridge */
 int fridge_zack_give(CPU *c) {
     if (g_view2_run || zack_on < 0 || (int16_t)c->r[4] != GIVE_THING || (int16_t)c->r[5] != zack_on) return 0;
     zack_on = -1;
-    MEM_W16(ORDERED, (uint16_t)(MEM_R16(ORDERED) | DELIVERED));
-    LOGI("bigfridge: Zack brought it (day %d)", today());
+    uint32_t at = zack_item == 2 ? BEDORD : ORDERED;
+    MEM_W16(at, (uint16_t)(MEM_R16(at) | DELIVERED));
+    LOGI("%s: Zack brought it (day %d)", zack_item == 2 ? "queenbed" : "bigfridge", today());
     c->r[2] = 1;
     return 1;
 }
 
 /* TV Shopping shows the big fridge today */
-int fridge_tv_day(void) {
+static int fridge_day(void) {
     if (!g_cfg.bigfridge || ordered() || MEM_R16(HAS_KITCHEN) == 0) return 0;
     if (MEM_R16(WEEKDAY) != SATURDAY) return 0;
     return (today() / 7) % 2 == 0;
 }
+
+/* the queen bed is owned (queenbed.c): Zack brought it */
+int queenbed_owned(void) { return queenbed_enabled() && (MEM_R16(BEDORD) & DELIVERED); }
+
+/* TV Shopping shows the queen bed today: a Saturday the fridge does not have, married with a child,
+ * not ordered yet */
+static int bed_day(void) {
+    if (!queenbed_enabled() || MEM_R16(BEDORD) || fridge_day()) return 0;
+    if (MEM_R16(WEEKDAY) != SATURDAY) return 0;
+    return MEM_R32(WIFE_FLAG) == 1 && MEM_R16(CHILD_REC) != 0;
+}
+
+/* what the 9th advert slot is today: 0 none, 1 the big fridge, 2 the queen bed */
+static int tv_item(void) { return fridge_day() ? 1 : bed_day() ? 2 : 0; }
+int fridge_tv_day(void) { return tv_item() != 0; }
 
 /* its advert seen today (marks.c: the TV's mark goes) */
 int fridge_tv_seen(void) { return advert_seen_day == today(); }
@@ -218,7 +249,7 @@ uint32_t fridge_tv_show(uint32_t v) {
     if (g_view2_run || !fridge_tv_day()) return v;
     MEM_W16(TV_SHOW + 8u, TV_TEXT);
     MEM_W16(TV_SHOW + 10u, 2);
-    advert_text = 1;
+    advert_text = tv_item();
     return 1;
 }
 
@@ -242,28 +273,29 @@ uint32_t fridge_phone_pick(uint32_t v) {
 /* the offer's text (80117534: s1 = a0 + 285) */
 uint32_t fridge_phone_text(uint32_t a0, uint32_t s1) {
     if (g_view2_run || a0 != THING) return s1;
-    offer_text = 1;
+    offer_text = tv_item();
     return PHONE_TEXT;
 }
 
 /* bought (801176BC's entry, a0 the thing): v0 = 1 paid, 0 not enough money */
 int fridge_phone_buy(CPU *c) {
     if (c->r[4] != THING) return 0;
-    if ((int32_t)MEM_R32(MONEY) < PRICE) {
+    int item = tv_item(), price = item == 2 ? BED_PRICE : PRICE;
+    if ((int32_t)MEM_R32(MONEY) < price) {
         c->r[2] = 0;
         return 1;
     }
     uint32_t regs[32], hi = c->hi, lo = c->lo;
     memcpy(regs, c->r, sizeof regs);
     c->r[29] = regs[29] - 0x80;
-    c->r[4] = (uint32_t)-PRICE;
+    c->r[4] = (uint32_t)-price;
     c->r[5] = 1;
     call_addr(c, PAY);
     memcpy(c->r, regs, sizeof regs);
     c->hi = hi;
     c->lo = lo;
-    MEM_W16(ORDERED, (uint16_t)(today() + 1));
-    LOGI("bigfridge: ordered (day %d), here in %d days", today(), DAYS);
+    MEM_W16(item == 2 ? BEDORD : ORDERED, (uint16_t)(today() + 1));
+    LOGI("%s: ordered (day %d), here in %d days", item == 2 ? "queenbed" : "bigfridge", today(), DAYS);
     c->r[2] = 1;
     return 1;
 }
@@ -331,13 +363,16 @@ static uint32_t zack_text_no(int n) { return n == 0 ? ZACK_TEXT : ZACK_TEXT + 1u
 static uint16_t zack_head[8];
 
 static void zack_put(void) {
-    static const char *const here[3] = {
-        "Hey, the Big Fridge you\nordered is here.",
-        "Ei, chegou a Geladeira Grande\nque você encomendou.",
-        "Oye, llegó la Nevera Grande\nque encargaste." };
+    static const char *const here[2][3] = {
+        { "Hey, the Big Fridge you\nordered is here.",
+          "Ei, chegou a Geladeira Grande\nque você encomendou.",
+          "Oye, llegó la Nevera Grande\nque encargaste." },
+        { "Hey, the Queen Bed you\nordered is here. Enjoy it\nwith your family!",
+          "Ei, chegou a Cama de Casal\nque você encomendou.\nAproveite com a família!",
+          "Oye, llegó la Cama Grande\nque encargaste.\n¡Disfrútala en familia!" } };
     int l = GAME_PT ? 1 : g_game_lang == 4 ? 2 : 0;
     uint32_t at = words_at();
-    put(put_words(at, here[l]), 0xFFFF);
+    put(put_words(at, here[zack_item == 2][l]), 0xFFFF);
     for (int i = 0; i < 8; i++) zack_head[i] = MEM_R16(TEXT_BUF + (at + (uint32_t)i) * 2);
 }
 
@@ -364,16 +399,23 @@ void fridge_text_loaded(void) {
     if (!advert_text && !offer_text) return;
     int ad = advert_text && no == TV_TEXT;
     if (!ad && !(offer_text && no == PHONE_TEXT)) return;
-    static const char *const advert[3] = {
-        "\"Today's special offer:\nthe Big Fridge! 64 more\nplaces for your food, for\nonly 8000G. Call us now!\"",
+    static const char *const advert[2][3] = {
+      { "\"Today's special offer:\nthe Big Fridge! 64 more\nplaces for your food, for\nonly 8000G. Call us now!\"",
         "\"Oferta especial de hoje:\na Geladeira Grande! Mais 64\nlugares para sua comida, por\napenas 8000G. Ligue já!\"",
-        "\"Oferta especial de hoy:\nla Nevera Grande! 64 sitios\nmás para tu comida, por\nsolo 8000G. ¡Llama ya!\"" };
-    static const char *const offer[3] = {
-        "\"Our next item is this\nBig Fridge for 8000G.\nHow would you like to own\nthis?\"",
+        "\"Oferta especial de hoy:\nla Nevera Grande! 64 sitios\nmás para tu comida, por\nsolo 8000G. ¡Llama ya!\"" },
+      { "\"Today's special offer:\nthe Queen Bed! One big bed\nfor the whole family, for\nonly 10000G. Call us now!\"",
+        "\"Oferta especial de hoje:\na Cama de Casal! Uma cama\ngrande para a família toda,\npor apenas 10000G. Ligue já!\"",
+        "\"Oferta especial de hoy:\nla Cama Grande! Una cama\npara toda la familia, por\nsolo 10000G. ¡Llama ya!\"" } };
+    static const char *const offer[2][3] = {
+      { "\"Our next item is this\nBig Fridge for 8000G.\nHow would you like to own\nthis?\"",
         "\"Nosso próximo item é esta\nGeladeira Grande por 8000G.\nGostaria de comprá-la?\"",
-        "\"Nuestro siguiente artículo\nes esta Nevera Grande por\n8000G. ¿Le gustaría tenerla?\"" };
+        "\"Nuestro siguiente artículo\nes esta Nevera Grande por\n8000G. ¿Le gustaría tenerla?\"" },
+      { "\"Our next item is this\nQueen Bed for 10000G.\nHow would you like to own\nthis?\"",
+        "\"Nosso próximo item é esta\nCama de Casal por 10000G.\nGostaria de comprá-la?\"",
+        "\"Nuestro siguiente artículo\nes esta Cama Grande por\n10000G. ¿Le gustaría tenerla?\"" } };
     int lang = GAME_PT ? 1 : g_game_lang == 4 ? 2 : 0;
-    const char *s = ad ? advert[lang] : offer[lang];
+    int bed = (ad ? advert_text : offer_text) == 2;
+    const char *s = ad ? advert[bed][lang] : offer[bed][lang];
     if (ad) advert_text = 0; else offer_text = 0;
     put(put_words(words_at(), s), 0xFFFF);
 }
@@ -389,19 +431,29 @@ static void card_copy(uint32_t o, uint32_t ram, uint32_t n, int save) {
 }
 
 void fridge_card_save(void) {
-    if (!g_cfg.bigfridge) return;
-    MEM_W32(CARD_FILE + CARD_AT, CARD_MARK);
-    card_copy(CARD_AT + 4u, ORDERED, 2, 1);
-    card_copy(CARD_AT + 8u, MORE, FRIDGE_N, 1);
+    if (g_cfg.bigfridge) {
+        MEM_W32(CARD_FILE + CARD_AT, CARD_MARK);
+        card_copy(CARD_AT + 4u, ORDERED, 2, 1);
+        card_copy(CARD_AT + 8u, MORE, FRIDGE_N, 1);
+    }
+    if (queenbed_enabled()) {
+        MEM_W32(CARD_FILE + BED_CARD_AT, BED_CARD_MARK);
+        card_copy(BED_CARD_AT + 4u, BEDORD, 2, 1);
+    }
 }
 
 void fridge_card_load(void) {
-    if (!g_cfg.bigfridge) return;
-    if (MEM_R32(CARD_FILE + CARD_AT) == CARD_MARK) {
-        card_copy(CARD_AT + 4u, ORDERED, 2, 0);
-        card_copy(CARD_AT + 8u, MORE, FRIDGE_N, 0);
-    } else {
-        for (uint32_t i = 0; i < FRIDGE_N + 2u; i += 2) MEM_W16(MORE + i, 0);
+    if (g_cfg.bigfridge) {
+        if (MEM_R32(CARD_FILE + CARD_AT) == CARD_MARK) {
+            card_copy(CARD_AT + 4u, ORDERED, 2, 0);
+            card_copy(CARD_AT + 8u, MORE, FRIDGE_N, 0);
+        } else {
+            for (uint32_t i = 0; i < FRIDGE_N + 2u; i += 2) MEM_W16(MORE + i, 0);
+        }
+    }
+    if (queenbed_enabled()) {
+        if (MEM_R32(CARD_FILE + BED_CARD_AT) == BED_CARD_MARK) card_copy(BED_CARD_AT + 4u, BEDORD, 2, 0);
+        else MEM_W16(BEDORD, 0);
     }
     advert_seen_day = -1;
     zack_on = -1;
