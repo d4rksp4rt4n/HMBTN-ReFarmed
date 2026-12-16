@@ -265,7 +265,7 @@ static int count_in(uint32_t at, int places, int16_t item) {
 }
 
 static void unship(CPU *c, int16_t item, int n) {
-    uint32_t price = call(c, ITEM_VALUE, (uint16_t)item, 0) * (uint32_t)n, gold = MEM_R32(SHIP_GOLD);
+    uint32_t price = hard_sell(call(c, ITEM_VALUE, (uint16_t)item, 0)) * (uint32_t)n, gold = MEM_R32(SHIP_GOLD);
     MEM_W32(SHIP_GOLD, gold > price ? gold - price : 0);
     int32_t kind = (int32_t)call(c, ITEM_KIND, (uint16_t)item, 0);
     if (kind >= 0) {

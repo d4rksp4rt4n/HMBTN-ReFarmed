@@ -64,8 +64,8 @@ static int work_speed(void) { int v = g_cfg.spritespeed; return v < 1 ? 1 : v > 
 #define FONT_X 896                  /* the font: 4-bit, 8x12 cells, 16 a row, at VRAM 896,0 */
 #define ARROW_LEFT 0x9E             /* empty cells of the font: our arrows are drawn there */
 #define ARROW_RIGHT 0x9F
-#define WEEK_PRICE 200
-#define MONTH_PRICE 450
+#define WEEK_PRICE (g_cfg.hardmode ? 1000 : 200)    /* hard mode (hard.c's page): dearer sprites */
+#define MONTH_PRICE (g_cfg.hardmode ? 1500 : 450)
 
 enum { NONE, COUNT, DAYS, HIRE, NO_MONEY };
 enum { T_NONE, T_COUNT, T_DAYS, T_DONE, T_NO_MONEY, T_JOBS };

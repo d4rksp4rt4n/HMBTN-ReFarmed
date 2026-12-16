@@ -382,6 +382,12 @@ uint32_t bag_stack_menu_number(uint32_t kind, uint32_t e);
 int bag_stack_window(CPU *c);
 uint32_t bag_stack_window_number(uint32_t kind, uint32_t e);
 int pile_amount_input(CPU *c);                         /* how many of a pile (pileamount) */
+int hard_stamina(CPU *c);               /* hard.c: hardmode, 800D622C's entry (1 = skip it) */
+int hard_buy(CPU *c);                   /* hard.c: hardmode, a shop's price (1 = in R2) */
+uint32_t hard_sell(uint32_t v);         /* hard.c: hardmode, what the shipping bin pays */
+void hard_friend_set(CPU *c);           /* hard.c: hardmode, the scripts' new value (800EFBF0) */
+void hard_friend_all(CPU *c, int love); /* hard.c: hardmode, everyone's (8011FEA0 / 8011FF0C) */
+uint32_t hard_clock_pace(uint32_t pace); /* hard.c: hardmode, the clock's pace (800C0B64) */
 void pile_amount_draw(CPU *c);
 int pile_amount_number(CPU *c);
 void pile_window_input(CPU *c);
