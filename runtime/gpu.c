@@ -3785,6 +3785,17 @@ static void hd_cover(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
     }
 }
 
+/* hd_cover for a box in the drawing area (clipped to it) */
+static void hd_cover_clip(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+{
+    x0 = x0 > S.clip_x0 ? x0 : S.clip_x0;
+    y0 = y0 > S.clip_y0 ? y0 : S.clip_y0;
+    x1 = x1 < S.clip_x1 + 1 ? x1 : S.clip_x1 + 1;
+    y1 = y1 < S.clip_y1 + 1 ? y1 : S.clip_y1 + 1;
+    if (x1 > x0 && y1 > y0)
+        hd_cover(x0, y0, x1, y1);
+}
+
 /* what command p (op) draws over, before it runs */
 static void hd_command(const uint32_t *p, uint32_t op)
 {
@@ -3830,6 +3841,38 @@ static void hd_command(const uint32_t *p, uint32_t op)
             x1 = x0 + s;
             y1 = y0 + s;
         }
+        /* A big textured rectangle covers only its texels that aren't see-through (the title's logo
+         * is drawn over the menu's text with its lower rows empty): the box of those, so that the
+         * HD copy of the text under the empty rows isn't cut off. Not a replaced one (its image may
+         * fill the empty texels) nor a flipped one. */
+        if ((op & 4) && !S.flip_x && !S.flip_y && x1 - x0 <= 256 && y1 - y0 <= 256 && (x1 - x0) * (y1 - y0) >= 1024 &&
+            !((g_texpack || g_texdump || g_btnstyle) &&
+              texpack_box((int32_t)(p[2] & 0xFFu), (int32_t)((p[2] >> 8) & 0xFFu), x1 - x0, y1 - y0))) {
+            int32_t w = x1 - x0, h = y1 - y0, i, j, k, lo, hi, cx0 = x0, cy0 = y0;
+            uint32_t u = p[2] & 0xFFu, v = (p[2] >> 8) & 0xFFu;
+            int32_t rl[256], rh[256];
+            clut_update(p[2] >> 16);
+            for (j = 0; j < h; j++) {       /* the first and the last texel across each row */
+                rl[j] = w;
+                rh[j] = -1;
+                for (i = 0; i < w; i++)
+                    if (tex_fetch((u + (uint32_t)i) & 0xFFu, (v + (uint32_t)j) & 0xFFu)) {
+                        rl[j] = i < rl[j] ? i : rl[j];
+                        rh[j] = i;
+                    }
+            }
+            for (j = 0; j < h; j += 4) {    /* a box for each 4 rows */
+                lo = w;
+                hi = -1;
+                for (k = j; k < j + 4 && k < h; k++) {
+                    lo = rl[k] < lo ? rl[k] : lo;
+                    hi = rh[k] > hi ? rh[k] : hi;
+                }
+                if (hi >= 0)
+                    hd_cover_clip(cx0 + lo, cy0 + j, cx0 + hi + 1, cy0 + (j + 4 < h ? j + 4 : h));
+            }
+            return;
+        }
         break;
     }
     case 4:
@@ -3850,10 +3893,8 @@ static void hd_command(const uint32_t *p, uint32_t op)
         return;
     }
     if (clip) {
-        x0 = x0 > S.clip_x0 ? x0 : S.clip_x0;
-        y0 = y0 > S.clip_y0 ? y0 : S.clip_y0;
-        x1 = x1 < S.clip_x1 + 1 ? x1 : S.clip_x1 + 1;
-        y1 = y1 < S.clip_y1 + 1 ? y1 : S.clip_y1 + 1;
+        hd_cover_clip(x0, y0, x1, y1);
+        return;
     }
     if (x1 > x0 && y1 > y0)
         hd_cover(x0, y0, x1, y1);
