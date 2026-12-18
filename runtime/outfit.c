@@ -144,8 +144,8 @@ void outfit_player_built(CPU *c) {
 #define PAD_RIGHT 0x2000u
 #define SOUND 0x8001FABCu
 #define TEXT_BUF 0x8006E110u        /* the text being shown */
-#define MAP 0x8009F790u             /* the loaded area's map number */
-#define ANNA_HOUSE 166
+#define AREA_KIND 0x800A0466u       /* halfword: the kind of area, one per place whatever the season */
+#define ANNA_HOUSE 22               /* (the map number changes with the season: 166 autumn, 167 winter) */
 #define TEXT_HEAD 5
 #define FIELD 24
 #define PICKS 11
@@ -163,7 +163,7 @@ static int owned(int o) { return o == 0 || (MEM_R16(OWNED) >> o & 1); }
 void outfit_talk_start(uint32_t villager, uint32_t player) {
     if (!g_cfg.outfitshop || g_view2_run) return;
     if (MEM_R16(villager) != ANNA || MEM_R16(player + HELD_ITEM)) return;
-    if (MEM_R16(MAP) != ANNA_HOUSE) return;     /* only in her house (any season) */
+    if (MEM_R16(AREA_KIND) != ANNA_HOUSE) return;   /* only in her house (any season) */
     int worn = (int16_t)MEM_R16(WORN);
     pick = 0;
     for (int i = 0; i < PICKS; i++) if (ORDER[i] == worn) pick = i;
