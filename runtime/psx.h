@@ -319,6 +319,7 @@ typedef struct {
     int  animalmarks;           /* icons over the animals for the cares left today (marks.c) */
     int  clock24;               /* the clock in 24 hours, without AM / PM (japanese.c) */
     int  nowilddog;             /* the stray dog never comes to the farm at night (fixes.c) */
+    int  horsetown;             /* the grown horse can be ridden out of the farm (horse.c) */
     int  eggmarks;              /* a badge with the egg's quality on its picture in the menus (marks.c) */
     int  outfitshop;            /* Anna sells outfits: the overalls in other colours (outfit.c) */
     int  tvmark;                /* a TV over the TV on Saturdays until TV Shopping is watched (marks.c) */

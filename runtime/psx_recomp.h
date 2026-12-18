@@ -334,6 +334,16 @@ uint32_t bulk_food_pay(CPU *c, uint32_t minus_price);
 uint32_t greenhouse_storm(uint32_t breaks);
 uint32_t wild_dog_mark(uint32_t mark);
 int wild_dog_skip(CPU *c);
+void horse_area_start(CPU *c);                   /* horse.c: the horse goes to town (horsetown) */
+uint32_t horse_area_kind(uint32_t kind);
+uint32_t horse_pictures_kind(uint32_t kind);
+void horse_pictures_moved(void);
+uint32_t horse_way_out(uint32_t to, uint32_t way);
+int horse_got_off(CPU *c);
+int horse_no_wander(CPU *c);
+int horse_no_steps(CPU *c);
+uint32_t horse_run_end(CPU *c, uint32_t flags);
+void horse_morning(CPU *c);
 uint32_t season_icon_x(CPU *c, uint32_t season, uint32_t x);
 uint32_t season_name_x(uint32_t season, uint32_t x);
 uint32_t gh_addr(uint32_t a);                    /* greenhouse.c: the bigger greenhouse */
