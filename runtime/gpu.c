@@ -925,9 +925,11 @@ static inline uint32_t modulate(uint32_t t, uint32_t r, uint32_t g, uint32_t b,
 /* True colour (g_truecolor): the upscaled copy keeps a shaded pixel's channels in 8 bits, not the
  * console's 5, so lighting gradients come out smooth instead of in steps (as DuckStation's True Color).
  * Target.lo holds per pixel the 3 bits below each channel's 5 (bits 0-8) and 7 bits worked out from
- * its 15-bit colour (TC_CHECK): whatever else is drawn there later leaves lo as it is, and the check
- * no longer matches (1 in 128 still do: off by less than one 5-bit step). Not dithered. Only the
- * upscaled copy: the native VRAM the game reads is drawn as before. */
+ * its 15-bit colour (TC_CHECK). Whatever else is drawn there later (blended, a fill, a copy, an upload)
+ * clears lo: a near-black pixel is 0 with low bits, and black drawn over it would still match the
+ * check (the black between places showed the last room faintly). 0 matches 1 colour in 128: shown
+ * from its 5 bits, as without true colour. Not dithered. Only the upscaled copy: the native VRAM the
+ * game reads is drawn as before. */
 #define TC_CHECK(c) (((((c) ^ ((c) >> 7) ^ ((c) >> 14)) & 0x7Fu)) << 9)
 
 static inline uint32_t tc_chan(uint32_t v, uint32_t *lo, int sh)
@@ -1040,6 +1042,8 @@ static inline __attribute__((always_inline)) void plot_t(const Target *t, uint32
     if (blend >= 0)
         rgb = blend_px(bk, rgb, blend);
     *p = (uint16_t)(rgb | bit15 | S.mask_set);
+    if (t->lo)
+        t->lo[i] = 0;   /* (tc_store after it sets its own) */
 }
 
 static inline void plot(const Target *t, uint32_t x, uint32_t y, uint32_t rgb, uint32_t bit15, int blend)
@@ -1056,7 +1060,7 @@ static void plot_alpha(const Target *t, uint32_t x, uint32_t y, uint32_t rgb, ui
 {
     const uint32_t i = ((y & t->ym) << t->sh) | (x & t->xm);
     uint16_t *p = &t->buf[i];
-    const uint32_t o = *p;
+    const uint32_t o = *p, ol = t->lo ? t->lo[i] : 0;   /* (before plot_t clears it) */
     if (und) {
         if (al >= 128)
             plot_under(x, y, rgb | bit15);
@@ -1064,10 +1068,13 @@ static void plot_alpha(const Target *t, uint32_t x, uint32_t y, uint32_t rgb, ui
     }
     plot_t(t, x, y, rgb, bit15, blend, tg, tagv, 0);
     const uint32_t nw = *p, ia = 255u - al;
-    if (nw == o)
+    if (nw == o) {
+        if (t->lo)
+            t->lo[i] = (uint16_t)ol;
         return;
+    }
     if (lo >= 0 && t->lo && blend < 0) {
-        const uint32_t ol = t->lo[i], ov = (ol & 0xFE00u) == TC_CHECK(o & 0x7FFFu) ? ol : 0;
+        const uint32_t ov = (ol & 0xFE00u) == TC_CHECK(o & 0x7FFFu) ? ol : 0;
         uint32_t c = 0, l = 0, k;
         for (k = 0; k < 3; k++) {
             const uint32_t nc = ((rgb >> (5 * k)) & 31u) << 3 | (((uint32_t)lo >> (3 * k)) & 7u);
@@ -1105,8 +1112,11 @@ static void plot_under(uint32_t x, uint32_t y, uint32_t rgb)
         if (!(j < split ? b0 : b1))
             continue;
         for (i = 0; i < n; i++)
-            if (TAG_KIND(TH.tag[k + i]) == TAG_FILL && !(TH.buf[k + i] & S.mask_check))
+            if (TAG_KIND(TH.tag[k + i]) == TAG_FILL && !(TH.buf[k + i] & S.mask_check)) {
                 TH.buf[k + i] = (uint16_t)(rgb | S.mask_set);
+                if (TH.lo)
+                    TH.lo[k + i] = 0;
+            }
     }
 }
 
@@ -1156,6 +1166,8 @@ static inline void plot2(uint32_t x, uint32_t y, uint32_t rgb, uint32_t bit15, i
                     p[i] = v;
                 for (i = 0; TH.tag && i < n; i++)
                     TH.tag[((hy + j) << TH.sh) + hx + i] = cur_tag;
+                if (TH.lo)
+                    memset(&TH.lo[((hy + j) << TH.sh) + hx], 0, n * sizeof *TH.lo);
             }
             return;
         }
@@ -1294,6 +1306,8 @@ static void up_block(uint32_t x, uint32_t y, uint16_t v)
                 TH.buf[k + i] = v;
                 if (TH.tag)
                     TH.tag[k + i] = cur_tag;
+                if (TH.lo)
+                    TH.lo[k + i] = 0;
             }
     }
 }
@@ -1618,11 +1632,13 @@ static inline __attribute__((always_inline)) void span(const Target *t, const Po
     } else if (c->blend < 0 && !S.mask_check && !und && !(t->dnear > 0.0 && TAG_KIND(tagv) == TAG_3D)) {
         uint16_t *p = &t->buf[(y & t->ym) << t->sh];
         uint16_t val = (uint16_t)(c->flat_rgb15 | S.mask_set);
-        uint16_t *trow = tg ? &tg[(y & t->ym) << t->sh] : NULL;
+        uint16_t *trow = tg ? &tg[(y & t->ym) << t->sh] : NULL, *lrow = t->lo ? &t->lo[(y & t->ym) << t->sh] : NULL;
         for (; w > 0; w--, x++) {
             p[x] = val;
             if (trow)
                 trow[x] = tagv;
+            if (lrow)
+                lrow[x] = 0;
         }
     } else {
         for (; w > 0; w--, x++)
@@ -3785,6 +3801,17 @@ static void hd_cover(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
     }
 }
 
+/* hd_cover for a box in the drawing area (clipped to it) */
+static void hd_cover_clip(int32_t x0, int32_t y0, int32_t x1, int32_t y1)
+{
+    x0 = x0 > S.clip_x0 ? x0 : S.clip_x0;
+    y0 = y0 > S.clip_y0 ? y0 : S.clip_y0;
+    x1 = x1 < S.clip_x1 + 1 ? x1 : S.clip_x1 + 1;
+    y1 = y1 < S.clip_y1 + 1 ? y1 : S.clip_y1 + 1;
+    if (x1 > x0 && y1 > y0)
+        hd_cover(x0, y0, x1, y1);
+}
+
 /* what command p (op) draws over, before it runs */
 static void hd_command(const uint32_t *p, uint32_t op)
 {
@@ -3830,6 +3857,38 @@ static void hd_command(const uint32_t *p, uint32_t op)
             x1 = x0 + s;
             y1 = y0 + s;
         }
+        /* A big textured rectangle covers only its texels that aren't see-through (the title's logo
+         * is drawn over the menu's text with its lower rows empty): the box of those, so that the
+         * HD copy of the text under the empty rows isn't cut off. Not a replaced one (its image may
+         * fill the empty texels) nor a flipped one. */
+        if ((op & 4) && !S.flip_x && !S.flip_y && x1 - x0 <= 256 && y1 - y0 <= 256 && (x1 - x0) * (y1 - y0) >= 1024 &&
+            !((g_texpack || g_texdump || g_btnstyle) &&
+              texpack_box((int32_t)(p[2] & 0xFFu), (int32_t)((p[2] >> 8) & 0xFFu), x1 - x0, y1 - y0))) {
+            int32_t w = x1 - x0, h = y1 - y0, i, j, k, lo, hi, cx0 = x0, cy0 = y0;
+            uint32_t u = p[2] & 0xFFu, v = (p[2] >> 8) & 0xFFu;
+            int32_t rl[256], rh[256];
+            clut_update(p[2] >> 16);
+            for (j = 0; j < h; j++) {       /* the first and the last texel across each row */
+                rl[j] = w;
+                rh[j] = -1;
+                for (i = 0; i < w; i++)
+                    if (tex_fetch((u + (uint32_t)i) & 0xFFu, (v + (uint32_t)j) & 0xFFu)) {
+                        rl[j] = i < rl[j] ? i : rl[j];
+                        rh[j] = i;
+                    }
+            }
+            for (j = 0; j < h; j += 4) {    /* a box for each 4 rows */
+                lo = w;
+                hi = -1;
+                for (k = j; k < j + 4 && k < h; k++) {
+                    lo = rl[k] < lo ? rl[k] : lo;
+                    hi = rh[k] > hi ? rh[k] : hi;
+                }
+                if (hi >= 0)
+                    hd_cover_clip(cx0 + lo, cy0 + j, cx0 + hi + 1, cy0 + (j + 4 < h ? j + 4 : h));
+            }
+            return;
+        }
         break;
     }
     case 4:
@@ -3850,10 +3909,8 @@ static void hd_command(const uint32_t *p, uint32_t op)
         return;
     }
     if (clip) {
-        x0 = x0 > S.clip_x0 ? x0 : S.clip_x0;
-        y0 = y0 > S.clip_y0 ? y0 : S.clip_y0;
-        x1 = x1 < S.clip_x1 + 1 ? x1 : S.clip_x1 + 1;
-        y1 = y1 < S.clip_y1 + 1 ? y1 : S.clip_y1 + 1;
+        hd_cover_clip(x0, y0, x1, y1);
+        return;
     }
     if (x1 > x0 && y1 > y0)
         hd_cover(x0, y0, x1, y1);
@@ -4147,11 +4204,14 @@ static void cmd_fill(const uint32_t *p)
             for (j = 0; j < n; j++) {
                 uint16_t *hrow = &TH.buf[(uint32_t)(dy * n + j) << TH.sh];
                 uint16_t *trow = TH.tag ? &TH.tag[(uint32_t)(dy * n + j) << TH.sh] : NULL;
+                uint16_t *lrow = TH.lo ? &TH.lo[(uint32_t)(dy * n + j) << TH.sh] : NULL;
                 for (x = 0; x < w; x++)
                     for (i = 0; i < n; i++) {
                         hrow[((x0 + x) & 1023) * n + i] = val;
                         if (trow)
                             trow[((x0 + x) & 1023) * n + i] = (uint16_t)(TAG_FILL | cur_tag);
+                        if (lrow)
+                            lrow[((x0 + x) & 1023) * n + i] = 0;
                     }
             }
         }
@@ -4196,19 +4256,22 @@ static void cmd_copy(const uint32_t *p)
     if (TH.buf) {
         int32_t n = TH.n, W = 1024 * n, H = 512 * n, k;
         uint16_t htmp[128 * 4];
-        uint16_t ttmp[128 * 4];
+        uint16_t ttmp[128 * 4], ltmp[128 * 4];
         for (y = 0; y < h * n; y++) {
             int32_t ys = sy * n + y, yd = dy * n + y;
             const uint16_t *srow = &TH.buf[(uint32_t)(ys % H) << TH.sh];
             uint16_t *drow = &TH.buf[(uint32_t)(yd % H) << TH.sh];
             const uint16_t *stag = TH.tag ? &TH.tag[(uint32_t)(ys % H) << TH.sh] : NULL;
             uint16_t *dtag = TH.tag ? &TH.tag[(uint32_t)(yd % H) << TH.sh] : NULL;
+            const uint16_t *slo = TH.lo ? &TH.lo[(uint32_t)(ys % H) << TH.sh] : NULL;   /* true colour goes along */
+            uint16_t *dlo = TH.lo ? &TH.lo[(uint32_t)(yd % H) << TH.sh] : NULL;
             for (x = 0; x < w * n; x += 128 * n) {
                 k = w * n - x < 128 * n ? w * n - x : 128 * n;
                 for (i = 0; i < k; i++) {
                     int32_t xs = sx * n + x + i;
                     htmp[i] = srow[xs >= W ? xs - W : xs];
                     ttmp[i] = stag ? stag[xs >= W ? xs - W : xs] : 0;
+                    ltmp[i] = slo ? slo[xs >= W ? xs - W : xs] : 0;
                 }
                 for (i = 0; i < k; i++) {
                     int32_t xd = dx * n + x + i;
@@ -4217,6 +4280,8 @@ static void cmd_copy(const uint32_t *p)
                         *dp = (uint16_t)(htmp[i] | S.mask_set);
                         if (dtag)
                             dtag[xd >= W ? xd - W : xd] = ttmp[i];
+                        if (dlo)
+                            dlo[xd >= W ? xd - W : xd] = ltmp[i];
                     }
                 }
             }

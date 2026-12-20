@@ -305,8 +305,10 @@ static void set_option(const char *key, const char *val) {
     else if (!strcmp(key, "birthdays")) g_cfg.birthdays = atoi(val);
     else if (!strcmp(key, "staminabar")) g_cfg.staminabar = atoi(val);
     else if (!strcmp(key, "bulkfood")) g_cfg.bulkfood = atoi(val);
+    else if (!strcmp(key, "shopcount")) g_cfg.shopcount = atoi(val);
     else if (!strcmp(key, "spritehire")) g_cfg.spritehire = atoi(val);
     else if (!strcmp(key, "spritespeed")) g_cfg.spritespeed = atoi(val);
+    else if (!strcmp(key, "spriteskill")) g_cfg.spriteskill = atoi(val);
     else if (!strcmp(key, "sturdygreenhouse")) g_cfg.sturdygreenhouse = atoi(val);
     else if (!strcmp(key, "biggreenhouse")) g_cfg.biggreenhouse = atoi(val);
     else if (!strcmp(key, "buildorder")) g_cfg.buildorder = atoi(val);
@@ -317,6 +319,8 @@ static void set_option(const char *key, const char *val) {
     else if (!strcmp(key, "bagstack")) g_cfg.bagstack = atoi(val);
     else if (!strcmp(key, "shipopen")) g_cfg.shipopen = atoi(val);
     else if (!strcmp(key, "pileamount")) g_cfg.pileamount = atoi(val);
+    else if (!strcmp(key, "festivalwool")) g_cfg.festivalwool = atoi(val);
+    else if (!strcmp(key, "hardmode")) g_cfg.hardmode = atoi(val);
     else if (!strcmp(key, "bigfridge")) g_cfg.bigfridge = atoi(val);
     else if (!strcmp(key, "queenbed")) g_cfg.queenbed = atoi(val);
     else if (!strcmp(key, "jukebox")) jukebox_set(atoi(val));     /* the F7 overlay saves it */
@@ -324,9 +328,14 @@ static void set_option(const char *key, const char *val) {
     else if (!strcmp(key, "mailmark")) g_cfg.mailmark = atoi(val);
     else if (!strcmp(key, "tvmark")) g_cfg.tvmark = atoi(val);
     else if (!strcmp(key, "nowilddog")) g_cfg.nowilddog = atoi(val);
+    else if (!strcmp(key, "dogfollow")) g_cfg.dogfollow = atoi(val);
+    else if (!strcmp(key, "petstats")) g_cfg.petstats = atoi(val);
+    else if (!strcmp(key, "horsetown")) g_cfg.horsetown = atoi(val);
     else if (!strcmp(key, "eggmarks")) g_cfg.eggmarks = atoi(val);
     else if (!strcmp(key, "outfitshop")) g_cfg.outfitshop = atoi(val);
     else if (!strcmp(key, "clock24")) g_cfg.clock24 = atoi(val);
+    else if (!strcmp(key, "clockspeed")) g_cfg.clockspeed = atoi(val);
+    else if (!strcmp(key, "clockminutes")) g_cfg.clockminutes = atoi(val);
     else if (!strcmp(key, "randomnames")) g_cfg.randomnames = atoi(val);
     else if (!strcmp(key, "split")) g_split = atoi(val) != 0;      /* the farmers in different places (machine.c) */
     else if (!strcmp(key, "cheat_money")) g_cfg.cheat_money = atoi(val);
@@ -598,6 +607,8 @@ int main(int argc, char **argv) {
     g_cfg.emptybag = 1;
     g_cfg.spritechair = 1;
     g_cfg.spritespeed = 3;
+    g_cfg.clockspeed = 100;
+    g_cfg.spriteskill = 5;
     g_cfg.shipreach = 1;
     g_cfg.shipfree = 1;
     g_cfg.edgefill = 1;

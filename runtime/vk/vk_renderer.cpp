@@ -304,8 +304,8 @@ static void rep_override(const VkRep *r, unsigned u_lo, unsigned v_lo, unsigned 
 	}
 	unsigned shift = st.tex_mode == 0 ? 2 : st.tex_mode == 1 ? 1 : 0;
 	unsigned ua = (u_lo >> shift) << shift, nu = (((u_hi >> shift) + 1) << shift) - ua, nv = v_hi - v_lo + 1;
-	const unsigned sx = r->d3 ? std::min(std::max(unsigned(ceilf(r->su)), 1u), 4096u / nu) : scale;
-	const unsigned sy = r->d3 ? std::min(std::max(unsigned(ceilf(r->sv)), 1u), 4096u / nv) : scale;
+	const unsigned sx = r->d3 ? std::min(std::max(unsigned(ceilf(r->su)), 1u), 4096u / nu) : unsigned(rs);
+	const unsigned sy = r->d3 ? std::min(std::max(unsigned(ceilf(r->sv)), 1u), 4096u / nv) : unsigned(rs);
 	unsigned W = nu * sx, H = nv * sy;
 	auto key = std::make_tuple(r->key, ua, v_lo, nu, nv, r->u0, r->v0, r->su, r->sv);
 	static unsigned pack;

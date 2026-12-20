@@ -243,6 +243,10 @@ void horse_talked(CPU *c) {
     horse_day = today();
 }
 
+int horse_talked_today(void) {
+    return horse_day == today();
+}
+
 /* the cares still left today (bits by the enum), *tall for the taller animals */
 static unsigned cares_left(uint32_t rec, int *tall) {
     uint32_t f = MEM_R32(rec + 52);
