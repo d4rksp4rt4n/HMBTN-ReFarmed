@@ -37,7 +37,7 @@ void irq_write_stat(uint32_t v) {
 }
 void irq_write_mask(uint32_t v) { g_imask = v & 0x7FF; g_cpu.next_event = 0; }
 void irq_check(CPU *c) {
-    if (g_in_exception || g_view2_run || g_machine_probe) return;
+    if (g_in_exception || g_view2_run || g_machine_probe || !g_cycle_scale) return;
     if ((g_istat & g_imask) && (c->sr & 1) && (c->sr & 0x400))
         bios_exception_irq(c);
 }
@@ -338,6 +338,10 @@ static int in_events;
 void events_run(CPU *c) {
     if (g_view2_run) { p2view_events(c); return; }
     if (g_machine_probe) { c->next_event = UINT64_MAX; return; }   /* machine_hold's question */
+    /* Guest code the port runs at no game time (edgefill.c, fixes.c): what is due waits until time goes
+     * on.  The VBlank's interrupt, taken there, read the pad, whose wait on timer 2 then never ended:
+     * the game froze, now and then, when a frame ended just as the area's wide parts were drawn. */
+    if (!g_cycle_scale) return;
     in_events++;
     for (;;) {
         uint64_t now = c->cycles;
