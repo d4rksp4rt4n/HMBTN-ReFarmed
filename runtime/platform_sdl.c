@@ -249,6 +249,7 @@ static void parse_script(const char *s) {
             g_cfg.nowilddog = 0;                /* nor nowilddog= */
             g_cfg.eggmarks = 0;                 /* nor eggmarks= */
             g_cfg.outfitshop = 0;               /* nor outfitshop= */
+            g_cfg.giftback = 0;                 /* nor giftback= */
             g_cfg.dualshock = 0;                /* nor dualshock=: a digital pad then */
             continue;
         }
@@ -300,6 +301,7 @@ static void parse_script(const char *s) {
         if (!strncmp(tok, "nowilddog=", 10)) { g_cfg.nowilddog = atoi(tok + 10); continue; }
         if (!strncmp(tok, "eggmarks=", 9)) { g_cfg.eggmarks = atoi(tok + 9); continue; }
         if (!strncmp(tok, "outfitshop=", 11)) { g_cfg.outfitshop = atoi(tok + 11); continue; }
+        if (!strncmp(tok, "giftback=", 9)) { g_cfg.giftback = atoi(tok + 9); continue; }
         if (!strncmp(tok, "randomnames=", 12)) { g_cfg.randomnames = atoi(tok + 12); continue; }
         if (!strncmp(tok, "split=", 6)) { g_split = atoi(tok + 6); continue; }
         if (!strncmp(tok, "cheats@", 7) && n_cheat_ev < CHEAT_EVENTS) {
@@ -707,6 +709,7 @@ int platform_init(void) {
             if (g_cfg.nowilddog) fprintf(rec_file, "nowilddog=%d\n", g_cfg.nowilddog);
             if (g_cfg.eggmarks) fprintf(rec_file, "eggmarks=%d\n", g_cfg.eggmarks);
             if (g_cfg.outfitshop) fprintf(rec_file, "outfitshop=%d\n", g_cfg.outfitshop);
+            if (g_cfg.giftback) fprintf(rec_file, "giftback=%d\n", g_cfg.giftback);
             if (g_cfg.randomnames) fprintf(rec_file, "randomnames=%d\n", g_cfg.randomnames);
             if (g_split) fprintf(rec_file, "split=1\n");     /* the farmers in different places (machine.c) */
             fprintf(rec_file, "cheats=%d:%d:%d:%d:%d:%d\n", g_cfg.cheat_money, g_cfg.cheat_stamina, g_cfg.cheat_clock,

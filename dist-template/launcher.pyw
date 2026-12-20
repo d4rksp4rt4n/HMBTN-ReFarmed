@@ -127,6 +127,7 @@ OPTIONS = [
     ('mods', 'behaviour', 'bagstack', 'bool'),
     ('mods', 'behaviour', 'pileamount', 'bool'),
     ('mods', 'behaviour', 'outfitshop', 'bool'),
+    ('mods', 'behaviour', 'giftback', 'bool'),
     ('mods', 'behaviour', 'spritehire', 'bool'),
     ('mods', 'behaviour', 'spritespeed', 'choice:1|2|3|4|5|6'),
     ('mods', 'behaviour', 'sturdygreenhouse', 'bool'),
@@ -184,7 +185,7 @@ OPTION_GROUPS = {
     'mods': [('g_hud', False, ['staminabar', 'clock24', 'animalmarks', 'mailmark', 'tvmark', 'eggmarks', 'friendpage', 'birthdays']),
              ('g_farm', False, ['cropwalk', 'buildorder', 'sturdygreenhouse', 'biggreenhouse']),
              ('g_animals', False, ['bellherd', 'runthrough', 'nowilddog', 'spritehire', 'spritespeed']),
-             ('g_daily', False, ['earlycabinet', 'bulkfood', 'bagstack', 'pileamount', 'doorreach', 'eggreach', 'shipopen', 'randomnames', 'outfitshop', 'bigfridge'])],
+             ('g_daily', False, ['earlycabinet', 'bulkfood', 'bagstack', 'pileamount', 'doorreach', 'eggreach', 'shipopen', 'randomnames', 'outfitshop', 'bigfridge', 'giftback'])],
     'keyboard': [('g_' + g, True, ['key_' + b for b in keys] + (['key_screenshot'] if g == 'menu' else []))
                  for g, keys in _PAD_GROUPS],
     'controller': [('g_' + g, False, ['pad_' + b for b in keys]) for g, keys in _PAD_GROUPS]
@@ -422,6 +423,7 @@ TEXT = {
         'buildorder': ('Pick the building order', 'Gotz asks which extension to build next (hen house, kitchen, barn, bigger house, greenhouse) instead of the fixed order; each keeps its own price and lumber.'),
         'nowilddog': ('No stray dog', 'The stray dog never comes to the farm at night, so it cannot attack the animals left outside.'),
         'outfitshop': ('Outfits from Anna', 'Talk to Anna, Mary’s mother, in her house with empty hands: she sells the overalls in 10 other colours, 3000G each. Pick one with left and right; one bought is worn at once and can be put on again for free by talking to her (the Overalls too). Saved with the game.'),
+        'giftback': ('Gifts that change nothing are not taken', "A gift that would change nothing in a person's friendship (it is already at the most, or you gave one today and this is worth no more) is not taken: they say so and the item stays in your hand. What would lower the friendship is taken as always; tools and story items are left alone. The Harvest Sprites do the same. Idea and code from Nerqs's 3DS port."),
         'runthrough': ('Run through animals', 'Running goes through the cows, the sheep and the horse; walking still pushes them.'),
         'eggreach': ('Eggs picked up from wider', 'The eggs the hens lay on the floor are picked up with X from a wider spot around them: you do not need to stand exactly in line with the egg.'),
         'shipopen': ('Shipping bin that opens', 'X with empty hands in front of a shipping bin opens it: 24 '
@@ -560,6 +562,7 @@ TEXT = {
         'buildorder': ('Escolher a ordem das ampliações', 'O Gotz pergunta qual ampliação construir (galinheiro, cozinha, estábulo, casa maior, estufa) em vez da ordem fixa; cada uma com seu preço e sua madeira.'),
         'nowilddog': ('Sem cachorro selvagem', 'O cachorro selvagem nunca aparece na fazenda à noite, então não ataca os animais deixados do lado de fora.'),
         'outfitshop': ('Roupas com a Anna', 'Fale com a Anna (mãe da Mary) na casa dela, de mãos vazias: ela vende o macacão em 10 outras cores, 3000G cada. Escolha com esquerda e direita; a roupa comprada já é vestida, e falando com ela de novo você troca de graça entre as que tem (o macacão também). Fica salvo no jogo.'),
+        'giftback': ('Presente inútil não é aceito', 'Um presente que não mudaria nada na amizade de uma pessoa (ela já está no máximo, ou você já deu um hoje e este não vale mais nada) não é aceito: ela diz isso e o item continua na sua mão. O que baixaria a amizade é aceito como sempre; ferramentas e itens da história ficam como estão. Os Harvest Sprites fazem o mesmo. Ideia e código do port para 3DS do Nerqs.'),
         'runthrough': ('Correr atravessa os animais', 'Correndo você passa pelas vacas, ovelhas e pelo cavalo; andando continua empurrando.'),
         'eggreach': ('Ovos com alcance maior', 'Os ovos que as galinhas botam no chão são pegos com X de um trecho mais largo em volta deles: não precisa ficar bem alinhado com o ovo.'),
         'shipopen': ('Caixa de envio que abre', 'X de mãos vazias na frente de uma caixa de envio abre a caixa: '
@@ -703,6 +706,7 @@ TEXT = {
         'buildorder': ('Elegir el orden de las ampliaciones', 'Gotz pregunta qué ampliación construir (gallinero, cocina, establo, casa más grande, invernadero) en vez del orden fijo; cada una con su precio y su madera.'),
         'nowilddog': ('Sin perro salvaje', 'El perro salvaje nunca aparece en la granja por la noche, así que no ataca a los animales que se quedan fuera.'),
         'outfitshop': ('Ropa de Anna', 'Habla con Anna (la madre de Mary) en su casa con las manos vacías: vende el overol en otros 10 colores, 3000G cada uno. Elige con izquierda y derecha; la ropa comprada se pone al momento y, hablando con ella otra vez, cambias gratis entre las que tienes (el overol también). Se guarda con la partida.'),
+        'giftback': ('Un regalo inútil no se acepta', 'Un regalo que no cambiaría nada en la amistad de una persona (ya está al máximo, o ya le diste uno hoy y este no vale más) no se acepta: te lo dice y el objeto sigue en tu mano. Lo que bajaría la amistad se acepta como siempre; las herramientas y los objetos de la historia se dejan. Los Harvest Sprites hacen lo mismo. Idea y código del port para 3DS de Nerqs.'),
         'runthrough': ('Correr atraviesa los animales', 'Corriendo pasas a través de las vacas, las ovejas y el caballo; caminando sigues empujándolos.'),
         'eggreach': ('Huevos con más alcance', 'Los huevos que las gallinas ponen en el suelo se recogen con X desde un tramo más ancho a su alrededor: no hace falta quedarse justo alineado con el huevo.'),
         'shipopen': ('Caja de envío que se abre', 'X con las manos vacías delante de una caja de envío la abre: '

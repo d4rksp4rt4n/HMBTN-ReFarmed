@@ -36,7 +36,8 @@
 #define SHOWN 6                     /* the answer for an animal they like */
 
 enum { R_NONE, R_TODAY, R_MOST, R_NOTHING };
-static int why;                     /* the next text is ours */
+static int why_of[2];             /* the next text is ours (one for each machine, machine.c) */
+#define why why_of[g_machine != 0]
 
 static int32_t game_var(int v, int person) {
     if (v >= 49 && v < 800) return (int32_t)(MEM_R32(EVENT_BITS + (uint32_t)(v - 48) / 32 * 4) >> ((v - 48) & 31) & 1);
@@ -61,13 +62,14 @@ static int compare(int32_t a, int32_t b, int how) {
 }
 
 static int32_t work_out(int32_t x, int32_t v, int how) {
+    int64_t a = x, b = v;               /* (wide: no overflow, and INT_MIN / -1 is fine) */
     switch (how) {
     case 0: return v;
-    case 1: return x + v;
-    case 2: return x - v;
-    case 3: return x * v;
-    case 4: return v ? x / v : x;
-    case 5: return v ? x % v : x;
+    case 1: return (int32_t)(a + b);
+    case 2: return (int32_t)(a - b);
+    case 3: return (int32_t)(a * b);
+    case 4: return b ? (int32_t)(a / b) : x;
+    case 5: return b ? (int32_t)(a % b) : x;
     }
     return x;
 }
@@ -122,7 +124,7 @@ static int follow(int like, int *what, int *person, int32_t *gain) {
 /* 800E8CE4 (800E8C14, command 57: the answer just stored) */
 void gift_liked(void) {
     why = R_NONE;
-    if (!g_cfg.giftback || g_view2_run || netplay_role() || !MEM_R16(HAND_ITEM)) return;
+    if (!g_cfg.giftback || g_view2_run || !MEM_R16(HAND_ITEM)) return;
     uint32_t at = MEM_R32(SCRIPT_AT);
     int what, person, w2, p2, out = (int16_t)MEM_R16(at + 6);
     int32_t gain, g2;
@@ -144,13 +146,19 @@ void gift_liked(void) {
 uint32_t gift_sprite(uint32_t like, int today, uint32_t sprite, int item) {
     static const int8_t worth[2][5] = { { 9, 3, 1, -3, -9 }, { 3, 1, 0, -3, -9 } };
     why = R_NONE;
-    if (!g_cfg.giftback || g_view2_run || netplay_role() || like > 4) return like;
+    if (!g_cfg.giftback || g_view2_run || like > 4) return like;
     int wrapped = MEM_R16(HAND_ITEM) == 164 ? 2 : 0, gain = worth[today != 0][like] + wrapped, now = (int16_t)MEM_R16(sprite + 22);
     if ((item >= 247 && item <= 249) || item == 256) return like;       /* have words of their own */
     why = gain < 0 ? R_NONE : gain == 0 ? R_TODAY : now - wrapped >= 255 ? R_MOST : R_NONE;
     if (why == R_NONE) return like;
     MEM_W16(sprite + 22, (uint16_t)(now - wrapped));
     return 5;
+}
+
+/* a save state was loaded: what was waiting for a text is not that state's (the state itself says
+ * the villager shows the item, so the game's own line comes) */
+void gift_state_loaded(void) {
+    why_of[0] = why_of[1] = R_NONE;
 }
 
 /* a text was loaded (80022A94): the words for the animal are written over, the face stays */
@@ -163,7 +171,12 @@ void gift_text_loaded(void) {
         "Você já me deu um presente\nhoje. Guarde este para\noutro dia!",
         "Nossa amizade já é a maior\nque existe! Não precisa me\ndar isso, guarde para você.",
         "Agradeço, mas é melhor\nvocê ficar com este!" };
+    static const char *const es[] = { 0,
+        "Ya me diste un regalo hoy.\nGuarda este para otro día.",
+        "¡Ya somos los mejores\namigos! No hace falta que me\nlo des, guárdalo.",
+        "Gracias, pero es mejor que\nte quedes con este." };
     if (g_view2_run || !why) return;
-    talk_put(talk_put_words(TEXT_HEAD, (GAME_PT ? pt : en)[why]), 0xFFFF);
+    if (!g_cfg.giftback) { why = R_NONE; return; }
+    talk_put(talk_put_words(TEXT_HEAD, (GAME_PT ? pt : g_game_lang == 4 ? es : en)[why]), 0xFFFF);
     why = R_NONE;
 }
