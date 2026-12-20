@@ -17,7 +17,7 @@ INI = os.path.join(HERE, 'hmbtn.ini')
 EXE = os.path.join(HERE, 'HarvestMoonBTN.exe' if os.name == 'nt' else 'HarvestMoonBTN')
 # the launcher's release: .github/workflows/release.yml publishes it on GitHub as v<VERSION>, with the Windows,
 # the Linux and the macOS launcher; a launcher finds newer ones there, updates itself and rebuilds the game
-VERSION = '1.20'
+VERSION = '1.21'
 RELEASES = 'https://api.github.com/repos/d4rksp4rt4n/HMBTN-ReFarmed/releases/latest'
 LAUNCHER_EXE = ('HarvestMoonBTN-Launcher.exe' if os.name == 'nt' else     # its asset (macOS: the .app, zipped)
                 'HarvestMoonBTN-Launcher-macOS-%s.zip' % ('arm64' if os.uname().machine == 'arm64' else 'x64')
