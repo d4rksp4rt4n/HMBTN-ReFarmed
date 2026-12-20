@@ -323,6 +323,26 @@ void text_write(uint32_t addr, uint32_t max, const char *s) {
 /* the port's own words in place of the text just loaded, its window's codes kept */
 void text_put_own(const char *s) { put(put_words(words_at(), s), 0xFFFF); }
 
+/* a line of the port's own words after the text just loaded (0: no room) */
+int text_add_line(const char *s) {
+    uint32_t end = words_at();
+    while (end < TEXT_MAX && MEM_R16(TEXT_BUF + end * 2) != 0xFFFF) end++;
+    if (end + 40 >= TEXT_MAX) return 0;
+    put(put_words(put(end, 0xFFFE), s), 0xFFFF);
+    return 1;
+}
+
+/* how many of an item the fridge keeps (its 64 more places too, once in the house) */
+int fridge_count(int16_t item) {
+    int n = 0;
+    for (uint32_t i = 0; i < 2u * FRIDGE_PLACES; i++) {
+        if (i >= FRIDGE_PLACES && !big()) break;
+        uint32_t e = i < FRIDGE_PLACES ? FRIDGE + i * PLACE : MORE + (i - FRIDGE_PLACES) * PLACE;
+        if ((int16_t)MEM_R16(e) == item) n += MEM_R16(e + 4) ? MEM_R16(e + 4) : 1;
+    }
+    return n;
+}
+
 /* the delivery's words: 880 the first thing's, 881 said after each, 882.. the others' */
 static uint32_t zack_text_no(int n) { return n == 0 ? ZACK_TEXT : ZACK_TEXT + 1u + (uint32_t)n; }
 

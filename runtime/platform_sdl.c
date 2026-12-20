@@ -235,18 +235,26 @@ static void parse_script(const char *s) {
             g_cfg.friendpage = 0;               /* written only when on */
             g_cfg.birthdays = 0;                /* nor birthdays= */
             g_cfg.spritespeed = 3;              /* spritespeed= only when not 3 */
+            g_cfg.spriteskill = 5;              /* spriteskill= only when not 5 */
             g_cfg.bellherd = 0;                 /* nor bellherd= */
             g_cfg.doorreach = 0;                /* nor doorreach= */
             g_cfg.eggreach = 0;                 /* nor eggreach= */
             g_cfg.bagstack = 0;                 /* nor bagstack= */
             g_cfg.shipopen = 0;                 /* nor shipopen= */
             g_cfg.pileamount = 0;               /* nor pileamount= */
+            g_cfg.festivalwool = 0;             /* nor festivalwool= */
+            g_cfg.shopcount = 0;                /* nor shopcount= */
+            g_cfg.hardmode = 0;                 /* nor hardmode= */
             g_cfg.bigfridge = 0;                /* nor bigfridge= */
+            g_cfg.clockspeed = 100;             /* clockspeed= only when not 100 */
             g_jukebox = 0;                      /* nor jukebox= */
             g_cfg.animalmarks = 0;              /* nor animalmarks= */
             g_cfg.mailmark = 0;                 /* nor mailmark= */
             g_cfg.tvmark = 0;                   /* nor tvmark= */
             g_cfg.nowilddog = 0;                /* nor nowilddog= */
+            g_cfg.dogfollow = 0;                /* nor dogfollow= */
+            g_cfg.petstats = 0;                 /* nor petstats= */
+            g_cfg.horsetown = 0;                /* nor horsetown= */
             g_cfg.eggmarks = 0;                 /* nor eggmarks= */
             g_cfg.outfitshop = 0;               /* nor outfitshop= */
             g_cfg.dualshock = 0;                /* nor dualshock=: a digital pad then */
@@ -274,8 +282,11 @@ static void parse_script(const char *s) {
         if (!strncmp(tok, "birthdays=", 10)) { g_cfg.birthdays = atoi(tok + 10); continue; }
         if (!strncmp(tok, "staminabar=", 11)) { g_cfg.staminabar = atoi(tok + 11); continue; }
         if (!strncmp(tok, "bulkfood=", 9)) { g_cfg.bulkfood = atoi(tok + 9); continue; }
+        if (!strncmp(tok, "shopcount=", 10)) { g_cfg.shopcount = atoi(tok + 10); continue; }
         if (!strncmp(tok, "spritehire=", 11)) { g_cfg.spritehire = atoi(tok + 11); continue; }
+        if (!strncmp(tok, "clockspeed=", 11)) { g_cfg.clockspeed = atoi(tok + 11); continue; }
         if (!strncmp(tok, "spritespeed=", 12)) { g_cfg.spritespeed = atoi(tok + 12); continue; }
+        if (!strncmp(tok, "spriteskill=", 12)) { g_cfg.spriteskill = atoi(tok + 12); continue; }
         if (!strncmp(tok, "sturdygreenhouse=", 17)) { g_cfg.sturdygreenhouse = atoi(tok + 17); continue; }
         if (!strncmp(tok, "biggreenhouse=", 14)) { g_cfg.biggreenhouse = atoi(tok + 14); continue; }
         if (!strncmp(tok, "buildorder=", 11)) { g_cfg.buildorder = atoi(tok + 11); continue; }
@@ -286,6 +297,8 @@ static void parse_script(const char *s) {
         if (!strncmp(tok, "bagstack=", 9)) { g_cfg.bagstack = atoi(tok + 9); continue; }
         if (!strncmp(tok, "shipopen=", 9)) { g_cfg.shipopen = atoi(tok + 9); continue; }
         if (!strncmp(tok, "pileamount=", 11)) { g_cfg.pileamount = atoi(tok + 11); continue; }
+        if (!strncmp(tok, "festivalwool=", 13)) { g_cfg.festivalwool = atoi(tok + 13); continue; }
+        if (!strncmp(tok, "hardmode=", 9)) { g_cfg.hardmode = atoi(tok + 9); continue; }
         if (!strncmp(tok, "bigfridge=", 10)) { g_cfg.bigfridge = atoi(tok + 10); continue; }
         if (!strncmp(tok, "jukebox=", 8)) { jukebox_set(atoi(tok + 8)); continue; }
         if (!strncmp(tok, "jukebox@", 8)) {
@@ -298,6 +311,9 @@ static void parse_script(const char *s) {
         if (!strncmp(tok, "mailmark=", 9)) { g_cfg.mailmark = atoi(tok + 9); continue; }
         if (!strncmp(tok, "tvmark=", 7)) { g_cfg.tvmark = atoi(tok + 7); continue; }
         if (!strncmp(tok, "nowilddog=", 10)) { g_cfg.nowilddog = atoi(tok + 10); continue; }
+        if (!strncmp(tok, "dogfollow=", 10)) { g_cfg.dogfollow = atoi(tok + 10); continue; }
+        if (!strncmp(tok, "petstats=", 9)) { g_cfg.petstats = atoi(tok + 9); continue; }
+        if (!strncmp(tok, "horsetown=", 10)) { g_cfg.horsetown = atoi(tok + 10); continue; }
         if (!strncmp(tok, "eggmarks=", 9)) { g_cfg.eggmarks = atoi(tok + 9); continue; }
         if (!strncmp(tok, "outfitshop=", 11)) { g_cfg.outfitshop = atoi(tok + 11); continue; }
         if (!strncmp(tok, "randomnames=", 12)) { g_cfg.randomnames = atoi(tok + 12); continue; }
@@ -687,8 +703,11 @@ int platform_init(void) {
             if (g_cfg.friendpage) fprintf(rec_file, "friendpage=%d\n", g_cfg.friendpage);
             if (g_cfg.birthdays) fprintf(rec_file, "birthdays=%d\n", g_cfg.birthdays);
             if (g_cfg.bulkfood) fprintf(rec_file, "bulkfood=%d\n", g_cfg.bulkfood);
+            if (g_cfg.shopcount) fprintf(rec_file, "shopcount=%d\n", g_cfg.shopcount);
             if (g_cfg.spritehire) fprintf(rec_file, "spritehire=%d\n", g_cfg.spritehire);
             if (g_cfg.spritehire && g_cfg.spritespeed != 3) fprintf(rec_file, "spritespeed=%d\n", g_cfg.spritespeed);
+            if (g_cfg.clockspeed != 100) fprintf(rec_file, "clockspeed=%d\n", g_cfg.clockspeed);
+            if (g_cfg.spritehire && g_cfg.spriteskill != 5) fprintf(rec_file, "spriteskill=%d\n", g_cfg.spriteskill);
             if (g_cfg.sturdygreenhouse) fprintf(rec_file, "sturdygreenhouse=%d\n", g_cfg.sturdygreenhouse);
             if (g_cfg.biggreenhouse) fprintf(rec_file, "biggreenhouse=%d\n", g_cfg.biggreenhouse);
             if (g_cfg.buildorder) fprintf(rec_file, "buildorder=%d\n", g_cfg.buildorder);
@@ -699,12 +718,17 @@ int platform_init(void) {
             if (g_cfg.bagstack) fprintf(rec_file, "bagstack=%d\n", g_cfg.bagstack);
             if (g_cfg.shipopen) fprintf(rec_file, "shipopen=%d\n", g_cfg.shipopen);
             if (g_cfg.pileamount) fprintf(rec_file, "pileamount=%d\n", g_cfg.pileamount);
+            if (g_cfg.festivalwool) fprintf(rec_file, "festivalwool=%d\n", g_cfg.festivalwool);
+            if (g_cfg.hardmode) fprintf(rec_file, "hardmode=%d\n", g_cfg.hardmode);
             if (g_cfg.bigfridge) fprintf(rec_file, "bigfridge=%d\n", g_cfg.bigfridge);
             if (g_jukebox) fprintf(rec_file, "jukebox=%d\n", g_jukebox);   /* the music changes the game's RAM */
             if (g_cfg.animalmarks) fprintf(rec_file, "animalmarks=%d\n", g_cfg.animalmarks);
             if (g_cfg.mailmark) fprintf(rec_file, "mailmark=%d\n", g_cfg.mailmark);
             if (g_cfg.tvmark) fprintf(rec_file, "tvmark=%d\n", g_cfg.tvmark);
             if (g_cfg.nowilddog) fprintf(rec_file, "nowilddog=%d\n", g_cfg.nowilddog);
+            if (g_cfg.dogfollow) fprintf(rec_file, "dogfollow=%d\n", g_cfg.dogfollow);
+            if (g_cfg.petstats) fprintf(rec_file, "petstats=%d\n", g_cfg.petstats);
+            if (g_cfg.horsetown) fprintf(rec_file, "horsetown=%d\n", g_cfg.horsetown);
             if (g_cfg.eggmarks) fprintf(rec_file, "eggmarks=%d\n", g_cfg.eggmarks);
             if (g_cfg.outfitshop) fprintf(rec_file, "outfitshop=%d\n", g_cfg.outfitshop);
             if (g_cfg.randomnames) fprintf(rec_file, "randomnames=%d\n", g_cfg.randomnames);

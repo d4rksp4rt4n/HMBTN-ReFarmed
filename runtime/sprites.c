@@ -11,8 +11,8 @@
  * (+188). The hire menu (8010E6E8, state +40: 0 the job's answer, 2 shows the days question, 3 its
  * answer, 5 "never mind") asks the job, then how many days.
  *
- * With the option, sprites work in spring too, their skills are kept at the highest (255), they
- * work spritespeed times as fast (1-6, 3 by default), and the Chef always asks: after the job he asks how
+ * With the option, sprites work in spring too, their skills are kept at least at the spriteskill
+ * level's (see sprite_night), they work spritespeed times as fast (1-6, 3 by default), and the Chef always asks: after the job he asks how
  * many of the sprites still free (left / right in his menu) and for how long, 1 week (200G a sprite)
  * or 30 days (450G a sprite), takes the money and sends that many to the same job (the others
  * first, the Chef himself last, so he stays home for the rest while any are left). The questions
@@ -64,8 +64,8 @@ static int work_speed(void) { int v = g_cfg.spritespeed; return v < 1 ? 1 : v > 
 #define FONT_X 896                  /* the font: 4-bit, 8x12 cells, 16 a row, at VRAM 896,0 */
 #define ARROW_LEFT 0x9E             /* empty cells of the font: our arrows are drawn there */
 #define ARROW_RIGHT 0x9F
-#define WEEK_PRICE 200
-#define MONTH_PRICE 450
+#define WEEK_PRICE (g_cfg.hardmode ? 1000 : 200)    /* hard mode (hard.c's page): dearer sprites */
+#define MONTH_PRICE (g_cfg.hardmode ? 1500 : 450)
 
 enum { NONE, COUNT, DAYS, HIRE, NO_MONEY };
 enum { T_NONE, T_COUNT, T_DAYS, T_DONE, T_NO_MONEY, T_JOBS };
@@ -129,12 +129,25 @@ static uint32_t game_call(CPU *c, uint32_t at, uint32_t a0, uint32_t a1) {
     return v;
 }
 
-/* the night (8010CB6C, a0 the sprite): every sprite's skill at the three jobs is the highest (the
- * routine adds a day's and keeps it at 255) */
+/* the night (8010CB6C, a0 the sprite; the routine then adds a day's to the jobs worked, up to 255):
+ * every sprite's skill at the three jobs is raised to the spriteskill level's, never lowered (it is
+ * in the save). What the skill does in the game: the beds harvested in a turn (skill / 50 + 0-2,
+ * 8010D35C), the beds watered (skill / 10 + 0-4, 8010D47C), the animals tended (skill / 50 or / 100
+ * and a little luck, 8010D67C...), the walk (faster from 200, 80110FA0) and the work's pace
+ * (skill / 52 picks it, 8011106C). Level 1 the game's own (+1 a day worked), 2 64, 3 128, 4 200
+ * (the faster walk), 5 255. */
+static int skill_floor(void) {
+    static const int floor_of[6] = { 0, 0, 64, 128, 200, 255 };
+    int v = g_cfg.spriteskill;
+    return floor_of[v < 1 ? 1 : v > 5 ? 5 : v];
+}
+
 void sprite_night(CPU *c) {
-    if (!g_cfg.spritehire || g_view2_run) return;
+    int floor = skill_floor();
+    if (!g_cfg.spritehire || g_view2_run || !floor) return;
     for (int i = 0; i < SPRITE_COUNT; i++)
-        for (uint32_t o = 174; o <= 178; o += 2) MEM_W16(sprite(i) + o, 255);
+        for (uint32_t o = 174; o <= 178; o += 2)
+            if (MEM_R16(sprite(i) + o) < floor) MEM_W16(sprite(i) + o, (uint16_t)floor);
 }
 
 /* a sprite's frame (entry of 8010CD80, a0 the sprite; its caller moves it next with 8010CAA8): one
@@ -874,4 +887,35 @@ void sprite_text_tick(CPU *c) {
     if (how_many == was) return;
     MEM_W16(TEXT_BUF + (uint32_t)count_at * 2, game_digit(how_many));
     game_call(c, SOUND, 5, 0);
+}
+
+/* The sheep's wool kept for the Sheep Festival (festivalwool). The calendar's festivals (a table of
+ * 18 from 80126F8C: season, day 0-29, text) have it on day 20 of autumn (season 2), the 21st; the
+ * wool (+180 of the animal) grows one a night and is ready at 7. From the 14th to the festival the
+ * Harvest Sprites' pick of an animal to care for (80110944, on screen and off: v0 the wool, loaded
+ * at 80110AE8) sees the sheep's wool as not ready, so a sheep shorn by them before the 14th has its
+ * wool again for Barley; the shearing itself, when a sprite does it, leaves it too. The farmer's
+ * own shears are not changed. */
+#define SHEEP 357
+#define SEASON 0x80070CF2u        /* the season (0 spring .. 3 winter) */
+#define DAY 0x80070CF4u           /* the day of the season, 0-29 */
+#define AUTUMN 2
+#define WOOL_KEEP_FROM 13          /* the 14th of autumn (days are 0-29) */
+#define SHEEP_FESTIVAL 20          /* the 21st */
+
+static int wool_kept(void) {
+    int season = (int16_t)MEM_R16(SEASON), day = (int16_t)MEM_R16(DAY);
+    return g_cfg.festivalwool && season == AUTUMN && day >= WOOL_KEEP_FROM && day <= SHEEP_FESTIVAL;
+}
+
+uint32_t sprite_wool_ready(uint32_t wool, uint32_t rec) {
+    return MEM_R16(rec) == SHEEP && wool_kept() ? 0 : wool;
+}
+
+/* The shearing (the sheep's action 8, 800E1404: wool loaded at 800E144C, the sheep in s0) is the
+ * sprites' own: +182 is the sprite at it (its +172), -1 nobody. A sprite in the barn brushes each
+ * sheep it goes to (action 6, from 8010FD48) and then starts action 8 on it (8010FE4C) whatever the
+ * pick above saw, so the wool is kept here too. */
+uint32_t sprite_wool_shear(uint32_t wool, uint32_t rec) {
+    return MEM_R16(rec) == SHEEP && (int16_t)MEM_R16(rec + 182) >= 0 && wool_kept() ? 0 : wool;
 }
