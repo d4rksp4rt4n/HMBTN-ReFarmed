@@ -851,7 +851,9 @@ static void wide_parts(CPU *c) {
     c->lo = lo;
 }
 
+void queenbed_apply(void);
 void edge_fill(CPU *c) {
+    queenbed_apply();
     wide_parts(c);
     const char *dir = export_dir();
     int fill = g_cfg.edgefill && g_cfg.ws_w, authored = g_cfg.mapext && g_cfg.ws_w;

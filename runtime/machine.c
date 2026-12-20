@@ -64,6 +64,9 @@ static uint8_t *world_kind, *world_seen;
 #define GH_ROWS_N (0x9C400u + 1064u + 212u - GH_ROWS_AT)   /* ... the wide one's rows 19-37 (8009C400)
                                           * and the shipping bin's list (shipbin.c, 8009C828) */
 static uint8_t gh_seen[GH_ROWS_N];
+#define UNCOUNTED_AT 0x9CAC0u            /* the bin's list's uncounted ones (shipbin.c, past its menu's own) */
+#define UNCOUNTED_N 50u
+static uint8_t uncounted_seen[UNCOUNTED_N];
 static int32_t money_seen;
 /* The clock: the minute goes on when a counter (a word at 8006C90C) reaches the hour's pace; in the
  * houses neither moves. Each machine has its own, so the clock is the one of a machine whose clock
@@ -449,6 +452,7 @@ static void world_sync(uint8_t *b, int first_time) {
     if (first_time) {               /* b: the RAM the two start from */
         memcpy(s, b, WORLD_N);
         memcpy(gh_seen, b - WORLD_LO + GH_ROWS_AT, GH_ROWS_N);
+        memcpy(uncounted_seen, b - WORLD_LO + UNCOUNTED_AT, UNCOUNTED_N);
         money_seen = mb;
         memcpy(clock_seen, cb, CLOCK_N);
         sub_seen = sb;
@@ -482,6 +486,12 @@ static void world_sync(uint8_t *b, int first_time) {
         for (uint32_t k = 0; k < GH_ROWS_N; k++) {
             uint8_t v = ga[k] != gh_seen[k] ? ga[k] : gb[k];
             ga[k] = gb[k] = gh_seen[k] = v;
+        }
+        ga = g_ram + UNCOUNTED_AT;
+        gb = b - WORLD_LO + UNCOUNTED_AT;
+        for (uint32_t k = 0; k < UNCOUNTED_N; k++) {
+            uint8_t v = ga[k] != uncounted_seen[k] ? ga[k] : gb[k];
+            ga[k] = gb[k] = uncounted_seen[k] = v;
         }
     }
     int32_t m = money_seen + (ma - money_seen) + (mb - money_seen);

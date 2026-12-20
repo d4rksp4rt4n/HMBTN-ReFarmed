@@ -124,30 +124,40 @@ OPTIONS = [
     ('mods', 'behaviour', 'cropwalk', 'bool'),
     ('mods', 'behaviour', 'staminabar', 'bool'),
     ('mods', 'behaviour', 'bulkfood', 'bool'),
+    ('mods', 'behaviour', 'shopcount', 'bool'),
     ('mods', 'behaviour', 'bagstack', 'bool'),
     ('mods', 'behaviour', 'pileamount', 'bool'),
+    ('hard', 'behaviour', 'hardmode', 'bool'),
     ('mods', 'behaviour', 'outfitshop', 'bool'),
     ('mods', 'behaviour', 'giftback', 'bool'),
     ('mods', 'behaviour', 'swapitem', 'bool'),
     ('mods', 'behaviour', 'spritehire', 'bool'),
     ('mods', 'behaviour', 'spritespeed', 'choice:1|2|3|4|5|6'),
+    ('mods', 'behaviour', 'spriteskill', 'choice:1|2|3|4|5'),
     ('mods', 'behaviour', 'sturdygreenhouse', 'bool'),
     ('mods', 'behaviour', 'biggreenhouse', 'bool'),
     ('mods', 'behaviour', 'buildorder', 'bool'),
     ('mods', 'behaviour', 'runthrough', 'bool'),
     ('mods', 'behaviour', 'nowilddog', 'bool'),
+    ('mods', 'behaviour', 'dogfollow', 'bool'),
+    ('mods', 'behaviour', 'festivalwool', 'bool'),
+    ('mods', 'behaviour', 'horsetown', 'bool'),
     ('mods', 'behaviour', 'bellherd', 'bool'),
     ('mods', 'behaviour', 'doorreach', 'bool'),
     ('mods', 'behaviour', 'eggreach', 'bool'),
     ('mods', 'behaviour', 'shipopen', 'bool'),
     ('mods', 'behaviour', 'bigfridge', 'bool'),
+    ('mods', 'behaviour', 'queenbed', 'bool'),
     ('mods', 'behaviour', 'animalmarks', 'bool'),
     ('mods', 'behaviour', 'mailmark', 'bool'),
     ('mods', 'behaviour', 'eggmarks', 'bool'),
     ('mods', 'behaviour', 'tvmark', 'bool'),
     ('mods', 'behaviour', 'clock24', 'bool'),
+    ('mods', 'behaviour', 'clockspeed', 'choice:100|85|70|50|35|25'),
+    ('mods', 'behaviour', 'clockminutes', 'bool'),
     ('mods', 'behaviour', 'randomnames', 'bool'),
     ('mods', 'behaviour', 'friendpage', 'bool'),
+    ('mods', 'behaviour', 'petstats', 'bool'),
     ('mods', 'behaviour', 'birthdays', 'bool'),
 ] + [('keyboard', 'keyboard', 'key_' + b, 'key') for b in BUTTONS + ['fastforward', 'screenshot']] \
   + [('controller', 'controller', 'pad_' + b, 'pad') for b in BUTTONS + ['fastforward']] \
@@ -159,7 +169,7 @@ OPTIONS = [
      ('cheats', 'cheats', 'cheat_items', 'bool'), ('cheats', 'cheats', 'cheat_tools', 'bool')]
 COOP_PORT = '7845'
 # the game's default of a choice whose list is in order and does not start with it
-CHOICE_DEFAULT = {'spritespeed': '3'}
+CHOICE_DEFAULT = {'spritespeed': '3', 'spriteskill': '5'}
 
 
 def default_of(key, kind):
@@ -183,10 +193,11 @@ OPTION_GROUPS = {
              ('g_text', False, ['textspeed', 'skipscenes', 'fastforward']),
              ('g_card', False, ['autoslot', 'fastcard']),
              ('g_extras', False, ['emptybag', 'record'])],
-    'mods': [('g_hud', False, ['staminabar', 'clock24', 'animalmarks', 'mailmark', 'tvmark', 'eggmarks', 'friendpage', 'birthdays']),
+    'mods': [('g_hud', False, ['staminabar', 'clock24', 'clockspeed', 'clockminutes', 'animalmarks', 'mailmark', 'tvmark', 'eggmarks', 'friendpage', 'petstats', 'birthdays']),
              ('g_farm', False, ['cropwalk', 'buildorder', 'sturdygreenhouse', 'biggreenhouse']),
-             ('g_animals', False, ['bellherd', 'runthrough', 'nowilddog', 'spritehire', 'spritespeed']),
-             ('g_daily', False, ['earlycabinet', 'bulkfood', 'bagstack', 'pileamount', 'doorreach', 'eggreach', 'shipopen', 'randomnames', 'outfitshop', 'bigfridge', 'giftback', 'swapitem'])],
+             ('g_animals', False, ['bellherd', 'runthrough', 'nowilddog', 'dogfollow', 'festivalwool', 'horsetown', 'spritehire', 'spritespeed', 'spriteskill']),
+             ('g_daily', False, ['earlycabinet', 'bulkfood', 'shopcount', 'bagstack', 'pileamount', 'doorreach', 'eggreach', 'shipopen', 'randomnames', 'outfitshop', 'bigfridge', 'queenbed', 'giftback', 'swapitem'])],
+    'hard': [('g_hard', False, ['hardmode'])],
     'keyboard': [('g_' + g, True, ['key_' + b for b in keys] + (['key_screenshot'] if g == 'menu' else []))
                  for g, keys in _PAD_GROUPS],
     'controller': [('g_' + g, False, ['pad_' + b for b in keys]) for g, keys in _PAD_GROUPS]
@@ -200,7 +211,7 @@ GROUP_TITLES = {
     'en': {'g_render': 'Renderer & resolution', 'g_quality': 'Picture quality', 'g_window': 'Window & screen',
            'g_textures': 'Textures & portraits', 'g_files': 'Game files', 'g_speed': 'Speed',
            'g_text': 'Text & cutscenes', 'g_card': 'Memory card', 'g_extras': 'Extras', 'g_hud': 'HUD & info',
-           'g_farm': 'Farm & buildings', 'g_animals': 'Animals & sprites', 'g_daily': 'Daily quality of life',
+           'g_farm': 'Farm & buildings', 'g_animals': 'Animals & sprites', 'g_daily': 'Daily quality of life', 'g_hard': 'Difficulty',
            'g_dpad': 'D-pad', 'g_face': 'Action buttons', 'g_shoulders': 'Shoulder buttons',
            'g_menu': 'Start, Select & fast-forward', 'g_pad': 'Controller', 'g_money': 'Money & items',
            'g_time': 'Time & stamina', 'g_coop': 'Connection', 'g_p2': 'Second player',
@@ -209,7 +220,7 @@ GROUP_TITLES = {
            'g_textures': 'Texturas e retratos', 'g_files': 'Arquivos do jogo', 'g_speed': 'Velocidade',
            'g_text': 'Texto e cenas', 'g_card': 'Cartão de memória', 'g_extras': 'Extras',
            'g_hud': 'Tela e informações', 'g_farm': 'Fazenda e construções', 'g_animals': 'Animais e duendes',
-           'g_daily': 'Facilidades do dia a dia', 'g_dpad': 'Direcionais', 'g_face': 'Botões de ação',
+           'g_daily': 'Facilidades do dia a dia', 'g_hard': 'Dificuldade', 'g_dpad': 'Direcionais', 'g_face': 'Botões de ação',
            'g_shoulders': 'Botões de ombro', 'g_menu': 'Start, Select e acelerar', 'g_pad': 'Controle',
            'g_money': 'Dinheiro e itens', 'g_time': 'Tempo e energia', 'g_coop': 'Conexão', 'g_p2': 'Segundo jogador',
            'g_other': 'Mais'},
@@ -217,7 +228,7 @@ GROUP_TITLES = {
            'g_textures': 'Texturas y retratos', 'g_files': 'Archivos del juego', 'g_speed': 'Velocidad',
            'g_text': 'Texto y escenas', 'g_card': 'Tarjeta de memoria', 'g_extras': 'Extras',
            'g_hud': 'Pantalla e información', 'g_farm': 'Granja y edificios', 'g_animals': 'Animales y duendes',
-           'g_daily': 'Comodidades del día a día', 'g_dpad': 'Cruceta', 'g_face': 'Botones de acción',
+           'g_daily': 'Comodidades del día a día', 'g_hard': 'Dificultad', 'g_dpad': 'Cruceta', 'g_face': 'Botones de acción',
            'g_shoulders': 'Gatillos', 'g_menu': 'Start, Select y acelerar', 'g_pad': 'Mando',
            'g_money': 'Dinero y objetos', 'g_time': 'Tiempo y energía', 'g_coop': 'Conexión', 'g_p2': 'Segundo jugador',
            'g_other': 'Más'},
@@ -329,6 +340,7 @@ REQUIRES = {
     'texturepack3d': (lambda v: _up2(v) and v('pgxp') == '1', 'need_pgxp'),
     'dumptextures3d': (lambda v: _up2(v) and v('pgxp') == '1', 'need_pgxp'),
     'spritespeed': (lambda v: v('spritehire') == '1', 'need_spritehire'),
+    'spriteskill': (lambda v: v('spritehire') == '1', 'need_spritehire'),
     'pileamount': (lambda v: v('bagstack') == '1', 'need_bagstack'),
 }
 
@@ -409,20 +421,31 @@ TEXT = {
                        'tiredness (F) with bars and numbers.'),
         'bulkfood': ('Buy food in bulk', 'At a shop shelf you choose how many to buy: one stays in your '
                      'hands, the rest go to the rucksack and then to the fridge.'),
+        'shopcount': ('How many you have, in the shop', 'When you pick up something from a shop shelf, the '
+                      'question to buy it gets one more line: how many of it you already have, in the '
+                      'rucksack, the fridge, the cabinet and the tool chest.'),
         'bagstack': ('Items pile up in the rucksack', 'Up to 99 of the same item in one place of the rucksack, as '
                      'in the cabinet and the fridge. R2 puts what you hold on its pile and takes them out one at a '
                      'time; from the cabinet or the fridge a pile comes whole. Before turning this off, put the '
                      'piles away in the cabinet or the fridge: without it, what leaves a pile of the rucksack '
                      'through your hands counts as one.'),
+        'hardmode': ('Hard mode (experimental)', 'The tools spend twice the stamina and bring twice the tiredness, the hot '
+                     'springs rest you three times slower and food gives a quarter more stamina. Shops '
+                     '(the clinic\'s medicine too) cost half as much again and the shipping bin pays 30% less. '
+                     'The Chef\'s sprites cost 1000G a week and 1500G for 30 days. Friendship and love grow half as fast and the clock goes a quarter faster. A night\'s sleep is as ever.'),
         'pileamount': ('Choose how many of a pile', "Choose how many items of a pile to move instead of the whole pile: in the cabinet, the fridge, the shipping bin and the rucksack's window (Triangle).\nHow: pick up the pile with X, move the cursor to where it goes and press X again. A number appears:\n  Up / Down: 1 more / 1 less\n  Right / Left: 10 more / 10 less\n  X: moves that many\n  Circle: gives up (the pile stays picked up)\nThe place it goes to shows how many it will hold; the pile shows how many stay. It starts at the most: X twice still moves the whole pile. The tool chest has no piles. Needs \"Items pile up in the rucksack\"."),
         'spritehire': ('Hire the sprites through the Chef', 'The Chef asks how many of the free sprites go '
                        'and for how long: 1 week (200G each) or 30 days (450G each). Talk to a hired sprite to change its '
-                       'see how many are at each job and pick, with left or right, what to do (a job, renew for 1 week or 30 days, or dismiss) and how many of them (e.g. 3 watering, 2 harvesting, 2 with the animals). Sprites also work in spring, faster (see their speed), with their skills at the highest.'),
+                       'see how many are at each job and pick, with left or right, what to do (a job, renew for 1 week or 30 days, or dismiss) and how many of them (e.g. 3 watering, 2 harvesting, 2 with the animals). Sprites also work in spring, faster (see their speed) and as skilled as you pick (see their skill).'),
         'spritespeed': ("Sprites' work speed", "How many times as fast the hired sprites walk and work: 1 = the game's own pace, 3 = the usual of this option, up to 6."),
+        'spriteskill': ("Sprites' skill", "How good the hired sprites are at their jobs: how many beds they harvest or water and how many animals they tend in a day, and from 200 they walk faster. 1 = the game's own (grows a little each day worked), 2 = from 64, 3 = from 128, 4 = from 200, 5 = the highest (255). It never lowers a skill they already have."),
         'sturdygreenhouse': ('Storm-proof greenhouse', 'Typhoons and blizzards no longer break the greenhouse. With the building order on, Gotz builds it: 10000G and 700 lumber.'),
         'biggreenhouse': ('Bigger greenhouse', 'The greenhouse is 12 rows deeper: 7 x 19 fields instead of 7 x 7. With the building order on, Gotz builds it after the storm-proof one: 30000G and 500 lumber. After that he can also widen it to the side (133 more fields): 80000G and 900 lumber.'),
         'buildorder': ('Pick the building order', 'Gotz asks which extension to build next (hen house, kitchen, barn, bigger house, greenhouse) instead of the fixed order; each keeps its own price and lumber.'),
+        'festivalwool': ('Wool kept for the Sheep Festival', 'From the 14th of autumn to the Sheep Festival (autumn 21st) the sprites do not shear the sheep, so the wool has grown back in time for Barley. Your own shears still work.'),
         'nowilddog': ('No stray dog', 'The stray dog never comes to the farm at night, so it cannot attack the animals left outside.'),
+        'dogfollow': ('The dog follows you', "Whistle for the dog (L1) three times in a row: he barks and follows you around the farm, wherever he can go. Three whistles more and he stops.\nA minute or two of following in a day trains him as a game of ball does: his training goes up that night (1 to 3, by his hearts).\nHe stays on the farm when you go to town or into buildings he does not enter, and follows again when you are back. Turned off again when the game is closed."),
+        'horsetown': ('The horse goes to town', "The grown horse can be ridden out of the farm: into the town, the mountain and the other outdoor areas. Doors, the mines and the festival days still ask you to get off; going home to the farm always works.\nWhere you get off he stays (he no longer walks about on his own); whistle for him (L2) and he comes. A horse left outside is back in his stable the next morning."),
         'outfitshop': ('Outfits from Anna', 'Talk to Anna, Mary’s mother, in her house with empty hands: she sells the overalls in 10 other colours, 3000G each. Pick one with left and right; one bought is worn at once and can be put on again for free by talking to her (the Overalls too). Saved with the game.'),
         'giftback': ('Gifts that change nothing are not taken', "A gift that would change nothing in a person's friendship (it is already at the most, or you gave one today and this is worth no more) is not taken: they say so and the item stays in your hand. What would lower the friendship is taken as always; tools and story items are left alone. The Harvest Sprites do the same. Idea and code from Nerqs's 3DS port."),
         'swapitem': ('Swap the item in hand (R2)', "With an item in your hands and a full rucksack, R2 swaps it for the first item in the rucksack instead of doing nothing: more presses go through them all. Animals, the basket, what is eaten at once and the tools are not swapped; with “Items pile up in the rucksack” the piles stay where they are. Idea from Nerqs's 3DS port."),
@@ -433,6 +456,7 @@ TEXT = {
                      'and it is shipped. It empties when the bin is paid at 5 PM. What was shipped before loading '
                      'a diary or a save state stays sold, but is not shown. The save does not change.'),
         'bigfridge': ('Big fridge (TV Shopping)', "Every second Saturday, once the house has its kitchen, TV Shopping offers a Big Fridge for 8000G instead of its usual item (watch it, then call from the phone). Zack brings it 3 days later (at 6 AM on the farm, like the other things): the fridge gets 64 more places, 8 more pages (L1/R1 in the fridge, and in the cooking menu). The new places are saved in a free part of the memory card's save; with the option off they are not shown, but stay saved."),
+        'queenbed': ('Queen bed (TV Shopping)', "Once you are married and have a son, on Saturdays (not the Big Fridge ones) TV Shopping offers a Queen Bed for 10000G (watch it, then call from the phone). Zack brings it 3 days later (at 6 AM on the farm): your wife's bed becomes a big bed for the two of you, and your son sleeps in your old bed. Talk to them from beside the nightstand: facing down your son, facing up your wife. Saved in a free part of the memory card's save; with the option off the beds are the game's own."),
         'doorreach': ('Doors from wider', 'The doors you open with X (your house, the barn, the hen house, the shops in town) work from '
                       'a wider spot in front of them: you do not need to stand just before the middle of the door. '
                       'Off: only from the narrow original spot.'),
@@ -444,8 +468,11 @@ TEXT = {
         'eggmarks': ('Egg quality on the icon', 'A small badge on the egg icon in the rucksack, fridge and cabinet shows its quality: N normal (grey), G good (blue), E excellent (gold). The three eggs look the same otherwise.'),
         'mailmark': ('Letter over the mailbox', 'While a letter is waiting in the mailbox on your farm, a small envelope floats over it. It goes away once you read the letter.'),
         'tvmark': ('TV over the TV on Saturdays', 'On Saturdays, the day of TV Shopping (kitchen things), a small TV floats over the TV in your house. It goes away once you have seen the offer of the day, or when you already own everything it sells.'),
+        'clockspeed': ('Clock speed (%)', 'How fast the time goes, in percent of the original: 100 = original, 70 = a day lasts about 1.4 times as long, 50 = twice as long. Only the clock is slower: people, animals and you walk as before.'),
+        'clockminutes': ('Clock minute by minute', 'The clock shows every minute (6:01, 6:02...) instead of jumping 10 minutes at a time. The game already counts every minute, only the clock hid them.'),
         'clock24': ('Clock in 24 hours', 'The clock shows the time of day in 24 hours, like 14:30 instead of PM 2:30. The Japanese version already is like this.'),
         'friendpage': ('Town friendships page', 'One more page in the START menu (Left / Right): the 32 people of the town with their hearts (the bachelorettes in their heart colour), and a speech bubble / a gift by whoever you talked to / gave a gift to today; Up / Down pick one to see their portrait (the redrawn one with Redrawn portraits), a tick if you talked to them and gave them a gift today, and their points (the love of a bachelorette, the friendship of the others: 25 a heart).'),
+        'petstats': ('Animals page', "One more page in the START menu (Left / Right), after the town friendships: the dog, the horse, the cows, the sheep and the chickens with their hearts and points (0 to 255). By the one chosen: the dog's and the horse's training (0 to 255; the dog's goes up the night after a game of ball or a while following you, the horse's after a ride) and whether today counts for it, and whether it was brushed and talked to today."),
         'birthdays': ('Birthdays on the calendar', 'The calendar in your house marks with a heart the days someone in town (or a Harvest Sprite) has a birthday, and X on that day tells whose birthday it is.'),
         'randomnames': ('Random names', 'On the naming screen, Select fills in a random name for the farmer, the farm, the dog, the horse, the baby or the animal; press it again for another. Your own lists go in names.txt next to the game.'),
         'record': ('Record sessions', 'Keeps your button presses in the recordings folder, for bug reports.'),
@@ -550,19 +577,30 @@ TEXT = {
                        'cansaço (F) com barras e números.'),
         'bulkfood': ('Comprar comida em lote', 'Na prateleira da loja você escolhe quantas comprar: uma '
                      'fica na mão, o resto vai para a mochila e depois para a geladeira.'),
+        'shopcount': ('Quantos você tem, na loja', 'Quando você pega algo da prateleira da loja, a pergunta '
+                      'para comprar ganha mais uma linha: quantos desse você já tem, na mochila, na '
+                      'geladeira, no armário e no baú de ferramentas.'),
         'bagstack': ('Itens empilham na mochila', 'Até 99 do mesmo item num lugar da mochila, como no armário '
                      'e na geladeira. O R2 põe o que está na mão na pilha e tira um de cada vez; do armário ou da '
                      'geladeira a pilha vem inteira. Antes de desligar, guarde as pilhas no armário ou na '
                      'geladeira: sem a opção, o que sai de uma pilha da mochila pela mão conta como um só.'),
+        'hardmode': ('Modo difícil (experimental)', 'As ferramentas gastam o dobro da stamina e cansam o dobro, as fontes '
+                     'termais recuperam três vezes mais devagar e a comida dá um quarto a mais de stamina. '
+                     'As lojas (e os remédios da clínica) custam 50% a mais e a caixa de envio paga 30% '
+                     'a menos. Os duendes do Chef custam 1000G por semana e 1500G por 30 dias. A amizade e o amor sobem pela metade e o relógio anda um quarto mais rápido. A noite de sono continua igual.'),
         'pileamount': ('Escolher quantos da pilha', "Escolha quantos itens de uma pilha mover, em vez de levar a pilha inteira: no armário, na geladeira, na caixa de envio e na janela da mochila (Triângulo).\nComo: pegue a pilha com X, leve o cursor até onde ela vai e aperte X de novo. Aparece um número:\n  Cima / Baixo: 1 a mais / 1 a menos\n  Direita / Esquerda: 10 a mais / 10 a menos\n  X: move essa quantidade\n  Círculo: desiste (a pilha continua pega)\nO lugar de destino mostra com quantos vai ficar; a pilha mostra quantos sobram. Começa no máximo: X duas vezes ainda leva tudo. O baú de ferramentas não tem pilhas. Precisa de \"Itens empilham na mochila\"."),
         'spritehire': ('Contratar os duendes pelo Chef', 'O Chef pergunta quantos dos duendes livres vão e por '
                        'quanto tempo: 1 semana (200G cada) ou 30 dias (450G cada). Fale com um duende contratado para '
-                       'ver quantos estão em cada trabalho e escolher, com esquerda ou direita, o que fazer (um trabalho, renovar por 1 semana ou 30 dias, ou dispensar) e quantos deles (ex.: 3 regando, 2 colhendo, 2 nos animais). Eles também trabalham na primavera, mais rápido (veja a velocidade) e com as habilidades no máximo.'),
+                       'ver quantos estão em cada trabalho e escolher, com esquerda ou direita, o que fazer (um trabalho, renovar por 1 semana ou 30 dias, ou dispensar) e quantos deles (ex.: 3 regando, 2 colhendo, 2 nos animais). Eles também trabalham na primavera, mais rápido (veja a velocidade) e com a habilidade que você escolher (veja a habilidade).'),
         'spritespeed': ('Velocidade dos duendes', 'Quantas vezes mais rápido os duendes contratados andam e trabalham: 1 = o ritmo do jogo, 3 = o normal desta opção, até 6.'),
+        'spriteskill': ('Habilidade dos duendes', 'O quanto os duendes contratados são bons no trabalho: quantos canteiros colhem ou regam e quantos animais cuidam por dia, e a partir de 200 andam mais rápido. 1 = como no jogo (sobe um pouco a cada dia trabalhado), 2 = a partir de 64, 3 = a partir de 128, 4 = a partir de 200, 5 = o máximo (255). Nunca abaixa a habilidade que eles já têm.'),
         'sturdygreenhouse': ('Estufa resistente', 'Tufões e nevascas não quebram mais a estufa. Com a ordem das ampliações ligada, o Gotz constrói: 10000G e 700 de madeira.'),
         'biggreenhouse': ('Estufa maior', 'A estufa fica 12 fileiras mais funda: 7 x 19 canteiros em vez de 7 x 7. Com a ordem das ampliações ligada, o Gotz amplia depois da resistente: 30000G e 500 de madeira. Depois disso ele também alarga a estufa para o lado (mais 133 canteiros): 80000G e 900 de madeira.'),
         'buildorder': ('Escolher a ordem das ampliações', 'O Gotz pergunta qual ampliação construir (galinheiro, cozinha, estábulo, casa maior, estufa) em vez da ordem fixa; cada uma com seu preço e sua madeira.'),
+        'festivalwool': ('Lã guardada para o Festival das Ovelhas', 'Do dia 14 de outono até o Festival das Ovelhas (21 de outono) os duendes não tosquiam as ovelhas, então a lã cresce de novo a tempo para o Barley. A sua tesoura continua funcionando.'),
         'nowilddog': ('Sem cachorro selvagem', 'O cachorro selvagem nunca aparece na fazenda à noite, então não ataca os animais deixados do lado de fora.'),
+        'dogfollow': ('Cachorro te segue', "Assobie para o cachorro (L1) três vezes seguidas: ele late e passa a te seguir pela fazenda, onde ele puder ir. Mais três assobios e ele para.\nUm ou dois minutos seguindo você no dia treinam ele como uma brincadeira de bola: o treino dele sobe naquela noite (de 1 a 3, pelos corações).\nEle fica na fazenda quando você vai à cidade ou entra onde ele não entra, e volta a seguir quando você volta. Desliga ao fechar o jogo."),
+        'horsetown': ('Cavalo vai à cidade', "O cavalo adulto pode sair da fazenda com você montado: cidade, montanha e as outras áreas ao ar livre. Portas, as minas e os dias de festival continuam pedindo para descer; voltar para a fazenda sempre funciona.\nOnde você descer ele fica (não sai mais andando sozinho); assobie (L2) e ele vem. Se ficar fora, na manhã seguinte ele está de volta no estábulo."),
         'outfitshop': ('Roupas com a Anna', 'Fale com a Anna (mãe da Mary) na casa dela, de mãos vazias: ela vende o macacão em 10 outras cores, 3000G cada. Escolha com esquerda e direita; a roupa comprada já é vestida, e falando com ela de novo você troca de graça entre as que tem (o macacão também). Fica salvo no jogo.'),
         'giftback': ('Presente inútil não é aceito', 'Um presente que não mudaria nada na amizade de uma pessoa (ela já está no máximo, ou você já deu um hoje e este não vale mais nada) não é aceito: ela diz isso e o item continua na sua mão. O que baixaria a amizade é aceito como sempre; ferramentas e itens da história ficam como estão. Os Harvest Sprites fazem o mesmo. Ideia e código do port para 3DS do Nerqs.'),
         'swapitem': ('Trocar o item da mão (R2)', 'Com um item na mão e a mochila cheia, o R2 troca o item pelo primeiro da mochila, em vez de não fazer nada: apertando mais vezes passa por todos. Animais, o cesto, o que se come na hora e as ferramentas não são trocados; com “Itens empilham na mochila”, as pilhas ficam onde estão. Ideia do port para 3DS do Nerqs.'),
@@ -573,6 +611,7 @@ TEXT = {
                      'enviado. Ela esvazia quando a caixa é paga, às 17h. O que foi enviado antes de carregar um '
                      'diário ou um save state continua vendido, mas não aparece. O save não muda.'),
         'bigfridge': ('Geladeira grande (TV Shopping)', 'A cada dois sábados, com a cozinha construída, o TV Shopping oferece uma Geladeira Grande por 8000G no lugar do item de sempre (assista e depois ligue do telefone). O Zack entrega 3 dias depois (às 6h na fazenda, como as outras coisas): a geladeira ganha mais 64 lugares, 8 páginas a mais (L1/R1 na geladeira e no menu de cozinhar). Os lugares novos ficam guardados numa parte livre do save do cartão; com a opção desligada eles não aparecem, mas continuam guardados.'),
+        'queenbed': ('Cama de casal (TV Shopping)', 'Depois de casar e ter um filho, aos sábados (fora os da Geladeira Grande) o TV Shopping oferece uma Cama de Casal por 10000G (assista e depois ligue do telefone). O Zack entrega 3 dias depois (às 6h na fazenda): a cama da sua esposa vira uma cama grande para vocês dois, e seu filho dorme na sua cama antiga. Fale com eles ao lado do criado-mudo: virado para baixo o filho, para cima a esposa. Fica guardado numa parte livre do save do cartão; com a opção desligada as camas são as do jogo.'),
         'doorreach': ('Portas com alcance maior', 'As portas que se abrem com X (a sua casa, o celeiro, o galinheiro, as lojas da cidade) '
                       'funcionam de um trecho mais largo na frente delas: não precisa ficar bem no meio da porta. '
                       'Desligado: só do ponto estreito do jogo original.'),
@@ -584,8 +623,11 @@ TEXT = {
         'eggmarks': ('Qualidade no ícone do ovo', 'Uma marquinha no ícone do ovo na mochila, na geladeira e no armário mostra a qualidade: N normal (cinza), B boa (azul), O ótima (dourada). Sem ela os três ovos são iguais.'),
         'mailmark': ('Cartinha na caixa de correio', 'Quando chega carta na caixa de correio da fazenda, aparece uma cartinha em cima dela. Some depois que você lê a carta.'),
         'tvmark': ('Aviso na TV aos sábados', 'Aos sábados, dia do TV Shopping (utensílios de cozinha), aparece uma televisãozinha em cima da TV da sua casa. Some depois que você vê a oferta do dia, ou quando já tem tudo o que ele vende.'),
+        'clockspeed': ('Velocidade do relógio (%)', 'Quão rápido o tempo passa, em porcentagem do original: 100 = original, 70 = o dia dura umas 1,4 vezes mais, 50 = o dobro. Só o relógio fica mais lento: pessoas, animais e você andam como antes.'),
+        'clockminutes': ('Relógio minuto a minuto', 'O relógio mostra cada minuto (6:01, 6:02...) em vez de pular de 10 em 10. O jogo já conta todos os minutos, só o relógio escondia.'),
         'clock24': ('Relógio de 24 horas', 'O relógio mostra a hora no formato 24 horas, como 14:30 em vez de PM 2:30. A versão em japonês já é assim.'),
         'friendpage': ('Página de amizades da cidade', 'Mais uma página no menu START (Esquerda / Direita): os 32 moradores com os corações (as garotas na cor do coração delas), e um balão / um presente ao lado de quem você conversou / deu presente hoje; Cima / Baixo escolhem um para ver o retrato (o redesenhado, com Retratos redesenhados), um certo se você já conversou e deu presente hoje, e os pontos (o amor das garotas, a amizade dos outros: 25 por coração).'),
+        'petstats': ('Página dos animais', "Mais uma página no menu START (Esquerda / Direita), depois da de amizades: o cachorro, o cavalo, as vacas, as ovelhas e as galinhas com os corações e os pontos (0 a 255). No escolhido: o treino do cachorro e do cavalo (0 a 255; o do cachorro sobe na noite depois de brincar de bola ou de te seguir um tempo, o do cavalo depois de montar nele) e se hoje já conta, e se foi escovado e se você falou com ele hoje."),
         'birthdays': ('Aniversários no calendário', 'O calendário da sua casa marca com um coração os dias de aniversário dos moradores (e dos duendes), e o X no dia diz de quem é o aniversário.'),
         'randomnames': ('Nomes aleatórios', 'Na tela de nome, o Select sorteia um nome para o fazendeiro, a fazenda, o cachorro, o cavalo, o bebê ou o animal; aperte de novo para outro. Suas próprias listas vão no names.txt, na pasta do jogo.'),
         'record': ('Gravar sessões', 'Guarda os botões apertados na pasta recordings, para relatar bugs.'),
@@ -694,20 +736,31 @@ TEXT = {
                        'cansancio (F) con barras y números.'),
         'bulkfood': ('Comprar comida por lotes', 'En el estante de la tienda eliges cuántas comprar: una '
                      'queda en tus manos, el resto va a la mochila y luego a la nevera.'),
+        'shopcount': ('Cuántos tienes, en la tienda', 'Cuando tomas algo del estante de la tienda, la '
+                      'pregunta para comprarlo tiene una línea más: cuántos de eso ya tienes, en la '
+                      'mochila, la nevera, el armario y el baúl de herramientas.'),
         'bagstack': ('Objetos apilados en la mochila', 'Hasta 99 del mismo objeto en un hueco de la mochila, '
                      'como en el armario y la nevera. R2 pone lo que llevas en la mano en su pila y saca uno cada '
                      'vez; del armario o la nevera la pila viene entera. Antes de desactivarlo, guarda las pilas '
                      'en el armario o la nevera: sin la opción, lo que sale de una pila de la mochila por tus '
                      'manos cuenta como uno.'),
+        'hardmode': ('Modo difícil (experimental)', 'Las herramientas gastan el doble de energía y cansan el doble, las aguas '
+                     'termales recuperan tres veces más despacio y la comida da un cuarto más de energía. '
+                     'Las tiendas (y las medicinas de la clínica) cuestan un 50% más y la caja de envío paga '
+                     'un 30% menos. Los duendes del Chef cuestan 1000G por semana y 1500G por 30 días. La amistad y el amor suben a la mitad y el reloj va un cuarto más rápido. La noche de sueño sigue igual.'),
         'pileamount': ('Elegir cuántos de la pila', "Elige cuántos objetos de una pila mover, en vez de la pila entera: en el armario, la nevera, la caja de envío y la ventana de la mochila (Triángulo).\nCómo: coge la pila con X, lleva el cursor a donde va y pulsa X otra vez. Aparece un número:\n  Arriba / Abajo: 1 más / 1 menos\n  Derecha / Izquierda: 10 más / 10 menos\n  X: mueve esa cantidad\n  Círculo: cancela (la pila sigue cogida)\nEl sitio de destino muestra cuántos tendrá; la pila muestra cuántos quedan. Empieza en el máximo: X dos veces sigue llevando todo. El baúl de herramientas no tiene pilas. Necesita \"Objetos apilados en la mochila\"."),
         'spritehire': ('Contratar a los duendes con el Chef', 'El Chef pregunta cuántos de los duendes libres van y '
                        'por cuánto tiempo: 1 semana (200G cada uno) o 30 días (450G cada uno). Habla con un duende contratado '
-                       'para ver cuántos hay en cada trabajo y elegir, con izquierda o derecha, qué hacer (un trabajo, renovar por 1 semana o 30 días, o despedir) y cuántos de ellos (p. ej.: 3 regando, 2 cosechando, 2 con los animales). También trabajan en primavera, más rápido (mira la velocidad) y con las habilidades al máximo.'),
+                       'para ver cuántos hay en cada trabajo y elegir, con izquierda o derecha, qué hacer (un trabajo, renovar por 1 semana o 30 días, o despedir) y cuántos de ellos (p. ej.: 3 regando, 2 cosechando, 2 con los animales). También trabajan en primavera, más rápido (mira la velocidad) y con la habilidad que elijas (mira la habilidad).'),
         'spritespeed': ('Velocidad de los duendes', 'Cuántas veces más rápido caminan y trabajan los duendes contratados: 1 = el ritmo del juego, 3 = lo normal de esta opción, hasta 6.'),
+        'spriteskill': ('Habilidad de los duendes', 'Lo buenos que son los duendes contratados en su trabajo: cuántos cultivos cosechan o riegan y cuántos animales cuidan al día, y desde 200 caminan más rápido. 1 = como en el juego (sube un poco cada día trabajado), 2 = desde 64, 3 = desde 128, 4 = desde 200, 5 = el máximo (255). Nunca baja la habilidad que ya tienen.'),
         'sturdygreenhouse': ('Invernadero resistente', 'Los tifones y las ventiscas ya no rompen el invernadero. Con el orden de ampliaciones activo, Gotz lo construye: 10000G y 700 de madera.'),
         'biggreenhouse': ('Invernadero más grande', 'El invernadero tiene 12 filas más de fondo: 7 x 19 parcelas en vez de 7 x 7. Con el orden de ampliaciones activo, Gotz lo amplía después del resistente: 30000G y 500 de madera. Después también puede ensancharlo hacia un lado (133 parcelas más): 80000G y 900 de madera.'),
         'buildorder': ('Elegir el orden de las ampliaciones', 'Gotz pregunta qué ampliación construir (gallinero, cocina, establo, casa más grande, invernadero) en vez del orden fijo; cada una con su precio y su madera.'),
+        'festivalwool': ('Lana guardada para el Festival de las Ovejas', 'Del día 14 de otoño hasta el Festival de las Ovejas (21 de otoño) los duendes no esquilan a las ovejas, así que la lana vuelve a crecer a tiempo para Barley. Tus propias tijeras siguen funcionando.'),
         'nowilddog': ('Sin perro salvaje', 'El perro salvaje nunca aparece en la granja por la noche, así que no ataca a los animales que se quedan fuera.'),
+        'dogfollow': ('El perro te sigue', "Silba al perro (L1) tres veces seguidas: ladra y te sigue por la granja, donde él pueda ir. Tres silbidos más y deja de seguirte.\nUno o dos minutos siguiéndote en un día lo entrenan como un juego de pelota: su entreno sube esa noche (de 1 a 3, según sus corazones).\nSe queda en la granja cuando vas al pueblo o entras donde él no entra, y vuelve a seguirte al volver. Se apaga al cerrar el juego."),
+        'horsetown': ('El caballo va al pueblo', "El caballo adulto puede salir de la granja contigo montado: el pueblo, la montaña y las demás zonas al aire libre. Las puertas, las minas y los días de festival siguen pidiendo que bajes; volver a la granja siempre funciona.\nDonde bajes se queda (ya no se va andando solo); silba (L2) y viene. Si se queda fuera, a la mañana siguiente está otra vez en su establo."),
         'outfitshop': ('Ropa de Anna', 'Habla con Anna (la madre de Mary) en su casa con las manos vacías: vende el overol en otros 10 colores, 3000G cada uno. Elige con izquierda y derecha; la ropa comprada se pone al momento y, hablando con ella otra vez, cambias gratis entre las que tienes (el overol también). Se guarda con la partida.'),
         'giftback': ('Un regalo inútil no se acepta', 'Un regalo que no cambiaría nada en la amistad de una persona (ya está al máximo, o ya le diste uno hoy y este no vale más) no se acepta: te lo dice y el objeto sigue en tu mano. Lo que bajaría la amistad se acepta como siempre; las herramientas y los objetos de la historia se dejan. Los Harvest Sprites hacen lo mismo. Idea y código del port para 3DS de Nerqs.'),
         'swapitem': ('Cambiar el objeto en la mano (R2)', 'Con un objeto en la mano y la mochila llena, R2 lo cambia por el primero de la mochila en vez de no hacer nada: con más pulsaciones pasa por todos. Los animales, la cesta, lo que se come al momento y las herramientas no se cambian; con “Objetos apilados en la mochila”, las pilas se quedan donde están. Idea del port para 3DS de Nerqs.'),
@@ -718,6 +771,7 @@ TEXT = {
                      'cuando se paga la caja, a las 17:00. Lo enviado antes de cargar un diario o un estado '
                      'guardado sigue vendido, pero no aparece. La partida guardada no cambia.'),
         'bigfridge': ('Nevera grande (TV Shopping)', 'Cada dos sábados, con la cocina construida, TV Shopping ofrece una Nevera Grande por 8000G en lugar del artículo de siempre (míralo y luego llama por teléfono). Zack la trae 3 días después (a las 6 en la granja, como lo demás): la nevera gana 64 sitios más, 8 páginas más (L1/R1 en la nevera y en el menú de cocinar). Los sitios nuevos se guardan en una parte libre del guardado de la tarjeta; con la opción apagada no se ven, pero siguen guardados.'),
+        'queenbed': ('Cama grande (TV Shopping)', 'Una vez casado y con un hijo, los sábados (no los de la Nevera Grande) TV Shopping ofrece una Cama Grande por 10000G (míralo y luego llama por teléfono). Zack la trae 3 días después (a las 6 en la granja): la cama de tu esposa se vuelve una cama grande para los dos, y tu hijo duerme en tu cama de antes. Habla con ellos junto a la mesita de noche: mirando hacia abajo tu hijo, hacia arriba tu esposa. Se guarda en una parte libre del guardado de la tarjeta; con la opción apagada las camas son las del juego.'),
         'doorreach': ('Puertas con más alcance', 'Las puertas que se abren con X (tu casa, el establo, el gallinero, las tiendas del pueblo) '
                       'funcionan desde un tramo más ancho frente a ellas: no hace falta quedarse justo en el medio de la puerta. '
                       'Desactivado: solo desde el punto estrecho del juego original.'),
@@ -729,8 +783,11 @@ TEXT = {
         'eggmarks': ('Calidad en el icono del huevo', 'Una marca pequeña en el icono del huevo en la mochila, la nevera y el armario muestra su calidad: N normal (gris), B buena (azul), E excelente (dorada). Sin ella los tres huevos se ven iguales.'),
         'mailmark': ('Carta sobre el buzón', 'Cuando llega una carta al buzón de tu granja, aparece un sobre pequeño encima. Se va al leer la carta.'),
         'tvmark': ('Aviso en la tele los sábados', 'Los sábados, el día de la Teletienda (utensilios de cocina), aparece una tele pequeña encima de la tele de tu casa. Se va al ver la oferta del día, o cuando ya tienes todo lo que vende.'),
+        'clockspeed': ('Velocidad del reloj (%)', 'Qué tan rápido pasa el tiempo, en porcentaje del original: 100 = original, 70 = el día dura unas 1,4 veces más, 50 = el doble. Solo el reloj va más lento: la gente, los animales y tú caminan como antes.'),
+        'clockminutes': ('Reloj minuto a minuto', 'El reloj muestra cada minuto (6:01, 6:02...) en vez de saltar de 10 en 10. El juego ya cuenta todos los minutos, solo el reloj los ocultaba.'),
         'clock24': ('Reloj de 24 horas', 'El reloj muestra la hora en formato de 24 horas, como 14:30 en vez de PM 2:30. La versión en japonés ya es así.'),
         'friendpage': ('Página de amistades del pueblo', 'Una página más en el menú START (Izquierda / Derecha): las 32 personas del pueblo con sus corazones (las chicas en el color de su corazón), y un globo / un regalo junto a quien hablaste / diste un regalo hoy; Arriba / Abajo eligen una para ver su retrato (el redibujado, con Retratos redibujados), una marca si ya hablaste con ella y le diste un regalo hoy, y sus puntos (el amor de las chicas, la amistad de los demás: 25 por corazón).'),
+        'petstats': ('Página de los animales', "Una página más en el menú START (Izquierda / Derecha), después de la de amistades: el perro, el caballo, las vacas, las ovejas y las gallinas con sus corazones y sus puntos (0 a 255). En el elegido: el entreno del perro y del caballo (0 a 255; el del perro sube la noche después de jugar a la pelota o de seguirte un rato, el del caballo después de montarlo) y si hoy ya cuenta, y si se cepilló y se habló con él hoy."),
         'birthdays': ('Cumpleaños en el calendario', 'El calendario de tu casa marca con un corazón los días de cumpleaños de la gente del pueblo (y de los duendes), y X en ese día dice de quién es el cumpleaños.'),
         'randomnames': ('Nombres al azar', 'En la pantalla de nombre, Select elige un nombre al azar para el granjero, la granja, el perro, el caballo, el bebé o el animal; púlsalo otra vez para otro. Tus propias listas van en names.txt, junto al juego.'),
         'record': ('Grabar sesiones', 'Guarda los botones pulsados en la carpeta recordings, para reportar '
@@ -814,6 +871,8 @@ UI = {
         'game_sub': 'Game files, memory cards and shortcuts that save time.',
         'mods': 'Mods', 'mods_sub': 'Changes to how the original game plays. All off unless you switch them '
                                     "on; in online co-op the host's choice counts.",
+        'hard': 'Difficulty', 'hard_sub': 'Makes the game harder. Off unless you switch it on; in online '
+                                          "co-op the host's choice counts.",
         'keyboard_sub': 'Set, then press the key; Add puts one more key on the same button. The names can '
         'also be typed, comma-separated (e.g. X,Space,K). Empty: the default.',
         'controller_sub': 'Pick a button from the list, or type several, comma-separated '
@@ -946,6 +1005,8 @@ UI = {
         'game_sub': 'Arquivos do jogo, memory cards e atalhos que poupam tempo.',
         'mods': 'Mods', 'mods_sub': 'Mudanças em como o jogo original funciona. Todas desligadas até você '
                                     'ligá-las; no coop online vale a escolha do anfitrião.',
+        'hard': 'Dificuldade', 'hard_sub': 'Deixa o jogo mais difícil. Desligado até você ligar; no '
+                                           'coop pela rede vale a escolha do anfitrião.',
         'keyboard_sub': 'Clique em Definir e aperte a tecla; Adicionar põe mais uma tecla no mesmo botão. '
         'Os nomes também podem ser digitados, separados por vírgula (ex.: X,Space,K). Vazio: o padrão.',
         'controller_sub': 'Escolha um botão na lista, ou digite vários separados por vírgula '
@@ -1079,6 +1140,8 @@ UI = {
         'game_sub': 'Archivos del juego, memory cards y atajos que ahorran tiempo.',
         'mods': 'Mods', 'mods_sub': 'Cambios en cómo se juega el juego original. Todos apagados hasta que '
                                     'los actives; en el coop en línea cuenta la elección del anfitrión.',
+        'hard': 'Dificultad', 'hard_sub': 'Hace el juego más difícil. Apagado hasta que lo actives; en el '
+                                          'coop en línea cuenta la elección del anfitrión.',
         'keyboard_sub': 'Haz clic en Asignar y pulsa la tecla; Añadir pone una tecla más en el mismo botón. '
         'Los nombres también se pueden escribir, separados por comas (p. ej. X,Space,K). Vacío: el predeterminado.',
         'controller_sub': 'Elige un botón de la lista, o escribe varios separados por comas '
@@ -2869,7 +2932,7 @@ def main():
         holder.place(x=2 * m + sw, y=m + px(8), width=1, height=1)     # its size: resized()
         holder.bind('<Configure>', lambda e: size_hidden_pages(e.width))
         pages, navs = {}, {}
-        names = ('start', 'video', 'game', 'gamelang', 'mods', 'keyboard', 'controller', 'p2', 'coop', 'cheats')
+        names = ('start', 'video', 'game', 'gamelang', 'mods', 'hard', 'keyboard', 'controller', 'p2', 'coop', 'cheats')
         for name in names + (('build',) if SRC else ()):
             # a nav-link; the mouse pointer is already the game's glove
             n = tk.Label(side, text=T(name), font=F['nav'], bg=WOOD, fg=NAV_C, anchor='w', padx=px(10),
