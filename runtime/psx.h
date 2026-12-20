@@ -311,6 +311,7 @@ typedef struct {
     int  pileamount;            /* the storage menus ask how many of a pile go (fixes.c, with bagstack) */
     int  hardmode;              /* tools cost more stamina, slower rest, dearer shops, cheaper shipping (hard.c) */
     int  bigfridge;             /* TV Shopping sells a big fridge: 64 more places (fridge.c) */
+    int  queenbed;              /* TV Shopping sells a queen bed for the family (queenbed.c, fridge.c) */
     int  doorreach;             /* the doors that open with X are taken from wider (fixes.c) */
     int  friendpage;            /* the START menu has a page of the town's friendships (friends.c) */
     int  birthdays;             /* the calendar marks and names the birthdays (friends.c) */

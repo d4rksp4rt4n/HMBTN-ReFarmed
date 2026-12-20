@@ -247,6 +247,7 @@ static void parse_script(const char *s) {
             g_cfg.hardmode = 0;                 /* nor hardmode= */
             g_cfg.bigfridge = 0;                /* nor bigfridge= */
             g_cfg.clockspeed = 100;             /* clockspeed= only when not 100 */
+            g_cfg.queenbed = 0;                 /* nor queenbed= */
             g_jukebox = 0;                      /* nor jukebox= */
             g_cfg.animalmarks = 0;              /* nor animalmarks= */
             g_cfg.mailmark = 0;                 /* nor mailmark= */
@@ -300,6 +301,7 @@ static void parse_script(const char *s) {
         if (!strncmp(tok, "festivalwool=", 13)) { g_cfg.festivalwool = atoi(tok + 13); continue; }
         if (!strncmp(tok, "hardmode=", 9)) { g_cfg.hardmode = atoi(tok + 9); continue; }
         if (!strncmp(tok, "bigfridge=", 10)) { g_cfg.bigfridge = atoi(tok + 10); continue; }
+        if (!strncmp(tok, "queenbed=", 9)) { g_cfg.queenbed = atoi(tok + 9); continue; }
         if (!strncmp(tok, "jukebox=", 8)) { jukebox_set(atoi(tok + 8)); continue; }
         if (!strncmp(tok, "jukebox@", 8)) {
             if (n_jukebox_ev < JUKEBOX_EVENTS &&
@@ -721,6 +723,7 @@ int platform_init(void) {
             if (g_cfg.festivalwool) fprintf(rec_file, "festivalwool=%d\n", g_cfg.festivalwool);
             if (g_cfg.hardmode) fprintf(rec_file, "hardmode=%d\n", g_cfg.hardmode);
             if (g_cfg.bigfridge) fprintf(rec_file, "bigfridge=%d\n", g_cfg.bigfridge);
+            if (g_cfg.queenbed) fprintf(rec_file, "queenbed=%d\n", g_cfg.queenbed);
             if (g_jukebox) fprintf(rec_file, "jukebox=%d\n", g_jukebox);   /* the music changes the game's RAM */
             if (g_cfg.animalmarks) fprintf(rec_file, "animalmarks=%d\n", g_cfg.animalmarks);
             if (g_cfg.mailmark) fprintf(rec_file, "mailmark=%d\n", g_cfg.mailmark);

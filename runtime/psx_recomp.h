@@ -85,6 +85,12 @@ static inline void MEM_W32(uint32_t a, uint32_t v) {
 }
 
 int p2_drawing(void);
+void queenbed_objs(void);
+uint32_t queenbed_sleep_ot(uint32_t ot, uint32_t a);
+uint32_t queenbed_draw_y(uint32_t y, uint32_t a);
+void queenbed_jump_sprite(uint32_t actor);
+void queenbed_jump_done(void);
+uint32_t queenbed_player_ot(uint32_t depth);
 /* PGXP for 2D sprites placed at GTE-projected points (hooks emitted by tools/recomp.py for the
  * object projection and the sprite builders): remember the anchor's sub-pixel offset, look it
  * up when a sprite is built at that anchor, and tag the words the builder writes. */

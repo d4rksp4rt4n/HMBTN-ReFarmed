@@ -547,7 +547,7 @@ MODULE_SITE_HOOKS = {
                 0x800BD0B8: 'first_house_cabinet();',
                 # the farmer's sprite built (its jal 80016C08 at 800CA210, the VRAM places at
                 # sp+28): the outfit's colours on the body's palette (runtime/outfit.c)
-                0x800CA218: 'outfit_player_built(c);',
+                0x800CA218: 'outfit_player_built(c); queenbed_jump_done();',   # and the queen bed's jump (below)
                 # a villager talked to with X: its talk script starts at 800C88F0 (800C8808, a
                 # villager's spot: s0 the villager, s1 the player) or at 800C9048 (800C8FA8, the
                 # villager in front: s0 the player, s1 the villager; hooked just after, 800C9050):
@@ -888,6 +888,18 @@ MODULE_ENTRY_HOOKS['GF_FARM'][0x800F12D0] = 'fridge_zack_start(R[4]);'
 MODULE_ENTRY_HOOKS['GF_FARM'][0x800E9D28] = 'if (fridge_zack_give(c)) return;'
 MODULE_ENTRY_HOOKS['GF_FARM'][0x80108B8C] = 'if (fridge_tv_seen_now()) return;'
 MODULE_ENTRY_HOOKS['GF_FARM'][0x801176BC] = 'if (fridge_phone_buy(c)) return;'
+# The queen bed (queenbed, runtime/queenbed.c; sold and delivered like the big fridge above; site hooks
+# run after their instruction): the field objects about to be drawn (entry of 800DCC5C: the beds'
+# objects and the sheet's fold), a villager's sprite y read for its drawing (800C3704, v1: the sleepers
+# lifted for the drawing only) and filed in the ordering table (800C3778, a1 = s0: the sleepers over
+# the pillows), the player's depth (800CA2CC, s3: lying in the big bed) and the player's sprite built
+# (800CA1C4 .. its jal 80016C08 at 800CA210, back at 800CA218 above: the jump into the big bed from
+# behind)
+MODULE_ENTRY_HOOKS['GF_FARM'][0x800DCC5C] = 'queenbed_objs();'
+MODULE_SITE_HOOKS['GF_FARM'].update({0x800C3704: 'R[3] = queenbed_draw_y(R[3], R[17]);',
+                                     0x800C3778: 'R[16] = queenbed_sleep_ot(R[16], R[17]); R[5] = R[16];',
+                                     0x800CA2CC: 'R[19] = queenbed_player_ot(R[19]);',
+                                     0x800CA1C4: 'queenbed_jump_sprite(R[9]);'})
 # ... and the texts those screens show (delay slot of each jal 8001AC10, the message box)
 # The shipping bin that opens (shipopen, runtime/shipbin.c; site hooks run after their instruction):
 # an item shipped (800F3BCC: the bin's gold stored at 800F3C3C), one put in the basket (800F3E44:

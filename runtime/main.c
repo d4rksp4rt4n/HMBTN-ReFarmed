@@ -322,6 +322,7 @@ static void set_option(const char *key, const char *val) {
     else if (!strcmp(key, "festivalwool")) g_cfg.festivalwool = atoi(val);
     else if (!strcmp(key, "hardmode")) g_cfg.hardmode = atoi(val);
     else if (!strcmp(key, "bigfridge")) g_cfg.bigfridge = atoi(val);
+    else if (!strcmp(key, "queenbed")) g_cfg.queenbed = atoi(val);
     else if (!strcmp(key, "jukebox")) jukebox_set(atoi(val));     /* the F7 overlay saves it */
     else if (!strcmp(key, "animalmarks")) g_cfg.animalmarks = atoi(val);
     else if (!strcmp(key, "mailmark")) g_cfg.mailmark = atoi(val);
