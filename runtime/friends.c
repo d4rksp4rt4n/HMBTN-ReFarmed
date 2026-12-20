@@ -572,8 +572,9 @@ uint32_t friend_page(CPU *c, uint32_t routine) {
 #define MARK_DX 19                  /* the heart from the day's cell */
 #define MARK_DY (-5)
 
-static const char *const sprite_names[] = { "Chef", "Nappy", "Hoggy", "Timid", "Aqua", "Bold", "Staid" };
-static const char *const sprite_names_ja[] = { "シェフネン", "ナッピー", "グリーディ", "ティミット", "アクア", "ボルドー", "チョッカク" };
+/* in the order of their records, which is that of the names in the program (800543B2) */
+static const char *const sprite_names[] = { "Chef", "Nappy", "Timid", "Hoggy", "Staid", "Bold", "Aqua" };
+static const char *const sprite_names_ja[] = { "シェフネン", "ナッピー", "ティミット", "グリーディ", "チョッカク", "ボルドー", "アクア" };
 
 /* who has a birthday on day d (0-29) of season s: their names, at most max */
 static int born_on(int s, int d, const char **names, int max) {
