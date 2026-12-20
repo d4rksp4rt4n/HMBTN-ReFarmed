@@ -380,6 +380,7 @@ uint32_t egg_reach(uint32_t half, uint32_t item);       /* eggs picked up from w
 uint32_t bag_stack_full(CPU *c, uint32_t last);        /* piles in the rucksack (bagstack) */
 uint32_t bag_stack_put(CPU *c, uint32_t places);
 void bag_stack_take(CPU *c);
+int item_swap(CPU *c);                                  /* R2 with a full rucksack swaps the item in hand (swapitem) */
 int bag_stack_move(CPU *c);
 uint32_t bag_stack_menu_number(uint32_t kind, uint32_t e);
 int bag_stack_window(CPU *c);

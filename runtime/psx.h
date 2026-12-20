@@ -307,6 +307,7 @@ typedef struct {
     int  eggreach;              /* the eggs on the floor are picked up from wider (fixes.c) */
     int  bagstack;              /* the items pile up to 99 in a place of the rucksack (fixes.c) */
     int  shipopen;              /* X opens the shipping bin: take back what went in today (shipbin.c) */
+    int  swapitem;              /* R2 with an item in the hands and a full rucksack swaps it for the next one (fixes.c) */
     int  pileamount;            /* the storage menus ask how many of a pile go (fixes.c, with bagstack) */
     int  bigfridge;             /* TV Shopping sells a big fridge: 64 more places (fridge.c) */
     int  doorreach;             /* the doors that open with X are taken from wider (fixes.c) */

@@ -806,6 +806,9 @@ MODULE_SITE_HOOKS['GF_FARM'].update({0x800CB674: 'R[2] = bag_stack_full(c, R[2])
                                      0x800C8F44: 'bag_stack_take(c);',
                                      0x800F89EC: 'R[2] = bag_stack_menu_number(R[2], R[18]);',
                                      0x800FB5BC: 'R[2] = bag_stack_window_number(R[2], R[18]);'})
+# The item in the hands swapped with the rucksack's when R2 finds it full (swapitem, runtime/fixes.c):
+# entry of 800CB618, which R2 calls (800C8F14) to put the hands' item away
+MODULE_ENTRY_HOOKS['GF_FARM'][0x800CB618] = 'if (item_swap(c)) return;'
 # The egg's quality on its picture (eggmarks, runtime/marks.c; site hooks run after their
 # instruction): a place of the storage menus right after its picture (800F8974) and one of the
 # rucksack's window (800FB5B0)

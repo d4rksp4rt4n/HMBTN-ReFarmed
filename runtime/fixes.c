@@ -1205,6 +1205,50 @@ void bag_stack_take(CPU *c) {
     if (p == 0x80071A00u) pictures_balance(c);
 }
 
+/* Swapping the item in the hands with the rucksack's (swapitem; the idea is Nerqs's, from the pause
+ * screen of his 3DS port). R2 with an item in the hands puts it at the rucksack's last place (800CB618,
+ * called at 800C8F14 once 800D5810 allows it: the basket, the animals and what is eaten at once are only
+ * carried in the hands), and with the rucksack full the game does nothing. Here, in that case, the first
+ * place that is not a pile comes to the hands as R2 with empty hands would take it (800C8F24 ..), the
+ * item that was in them goes to the last place and the places after the first move up: the next press
+ * takes the next one, round and round. Piles stay (one comes out of a pile only if the hands' item has
+ * a place to go to, and with the rucksack full it has none). The same things are carried as before, so
+ * the pictures of what is carried stay as they are. Tools are never touched. Entry hook of 800CB618,
+ * which works on the player's struct only (farmer 2's is swapped in for its turn). */
+int item_swap(CPU *c) {
+    const uint32_t p = 0x80071A00u, hand = p + 0x8A;
+    if (!g_cfg.swapitem) return 0;
+    int places = (int16_t)MEM_R16(p + 0x20);
+    int16_t item = (int16_t)MEM_R16(hand);
+    if (!(MEM_R32(p + 108) & 0x10000000u) || item <= 0 || !carriable(item) || places < 1 || places > 8) return 0;
+    game_call(c, 0x800C9D98u, 0, 0, 0, 0);          /* the game's own first step: places filled from the front */
+    uint32_t last = BAG_ITEMS + (uint32_t)(places - 1) * 6;
+    if (!MEM_R16(last) || pile_for_hand(p)) return 0;   /* room (or a pile): the game puts it away */
+    int t = 0;
+    while (t < places && (!MEM_R16(BAG_ITEMS + (uint32_t)t * 6) || is_pile(BAG_ITEMS + (uint32_t)t * 6))) t++;
+    if (t == places) return 0;
+    uint16_t take[3], put[3];
+    for (uint32_t i = 0; i < 3; i++) {
+        take[i] = (uint16_t)MEM_R16(BAG_ITEMS + (uint32_t)t * 6 + i * 2);
+        put[i] = (uint16_t)MEM_R16(hand + i * 2);
+    }
+    for (int i = t; i < places - 1; i++)
+        for (uint32_t j = 0; j < 6; j += 2)
+            MEM_W16(BAG_ITEMS + (uint32_t)i * 6 + j, MEM_R16(BAG_ITEMS + (uint32_t)(i + 1) * 6 + j));
+    for (uint32_t i = 0; i < 3; i++) {
+        MEM_W16(last + i * 2, put[i]);
+        MEM_W16(hand + i * 2, take[i]);
+    }
+    /* the rest is the take's (800C8F24 ..): the carrying flags cleared, the pick-up animation, the
+     * hands' copy for the picture over the head (p + 240), the sound */
+    MEM_W32(p + 108, MEM_R32(p + 108) & 0xE7FFFFFFu);
+    game_call(c, 0x800C7270u, p, 10, MEM_R16(p + 56) + 11, (uint32_t)-2);
+    game_call(c, 0x800D7348u, p + 240u, hand, 0, 0);
+    MEM_W32(p + 108, MEM_R32(p + 108) | 0x8000u);
+    game_call(c, 0x8001FABCu, 7, 0, 0, 0);
+    return 1;
+}
+
 /* the place's kind in the storage menus: 0 the hands, 1 the rucksack, 2 the storage */
 static int menu_kind(int32_t slot) { return slot == 0 ? 0 : slot < 9 ? 1 : 2; }
 
