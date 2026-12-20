@@ -594,6 +594,9 @@ but has had less testing than the Windows version. Bug reports are welcome in th
 [issue tracker](https://github.com/d4rksp4rt4n/HMBTN-ReFarmed/issues); please attach
 `HarvestMoonBTN.log`.
 
+A Nintendo 3DS port of this project by Nerqs, a fork of this repository, is at
+[github.com/Nerqs/HMBTN-ReFarmed-3ds](https://github.com/Nerqs/HMBTN-ReFarmed-3ds).
+
 ## License and legal
 
 The source code in this repository (the recompiler, the runtime, the launcher and the scripts)
