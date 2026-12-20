@@ -713,6 +713,10 @@ MODULE_SITE_HOOKS['GF_FARM'].update({
     0x800FE9E0: 'R[2] = friend_next_wrap(R[2]);',
     0x800FEAB0: 'R[2] = friend_prev_wrap(R[2]);',
     0x800FC2D4: 'R[3] = friend_page(c, R[3]);'})
+# Gifts worth no friendship not taken (giftback, runtime/giftback.c): a talk script has asked how much
+# its villager likes the item in hand (800E8C14, stored by 800E8CE4), and a Harvest Sprite the same
+# (8010DE68, v1 at 8010DF10: s0 one was given today, s1 the sprite, s4 the item)
+MODULE_SITE_HOOKS['GF_FARM'].update({0x800E8CE4: 'gift_liked();', 0x8010DF10: 'R[3] = gift_sprite(R[3], R[16] != 0, R[17], (int16_t)R[20]);'})
 # Birthdays on the calendar (birthdays, runtime/friends.c): the hearts after the calendar's cursor
 # is drawn (800FA4F4 called from 800FA1B0), the names when its day's events are shown (8002261C
 # called from 800FA4C0) and once that text is loaded (80022A94, below)
@@ -735,7 +739,7 @@ MODULE_ENTRY_HOOKS['GF_FARM'][0x801105C8] = 'sprite_pick_from(c);'  # a sprite p
 MODULE_ENTRY_HOOKS['GF_FARM'][0x80110658] = 'if (sprite_pick_bed(c)) return;'  # ... the nearest
 MODULE_ENTRY_HOOKS['GF_FARM'][0x801103E8] = 'sprite_face_bed(c);'  # a sprite waters the bed ahead ...
 MODULE_ENTRY_HOOKS['GF_FARM'][0x8011031C] = 'sprite_face_bed(c);'  # ... or harvests it: facing it
-SITE_HOOKS[0x80022A94] = 'sprite_text_loaded(); build_text_loaded(); birthday_text_loaded(); outfit_text_loaded(); fridge_text_loaded(); shipbin_text_loaded();'
+SITE_HOOKS[0x80022A94] = 'sprite_text_loaded(); build_text_loaded(); birthday_text_loaded(); outfit_text_loaded(); gift_text_loaded(); fridge_text_loaded(); shipbin_text_loaded();'
 ENTRY_HOOKS[0x80022B98] = 'sprite_text_tick(c); outfit_text_tick(c);'
 SITE_HOOKS[0x80022CDC] = 'sprite_menu_answered(c, R[4]); build_menu_answered(R[4]); outfit_menu_answered(c, R[4]);'   # a menu's answer, just stored at gp+836
 # The carpenter's building order (buildorder, runtime/buildorder.c; site hooks run after their
