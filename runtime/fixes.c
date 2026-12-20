@@ -1185,6 +1185,20 @@ uint32_t bag_stack_put(CPU *c, uint32_t places) {
     int16_t item = (int16_t)MEM_R16(c->r[17] + 0x8A);
     if (pictures_count(pictures_of(c, item), item) > 1)    /* the hands are emptied next */
         game_call(c, PICTURE_OUT, (uint32_t)(int32_t)item, 0, 0, 0);
+    if (g_cfg.swapitem) {       /* with swapitem R2 goes round the rucksack: the pile goes to the end of the places, as
+                                 * an item put away does without piles (else R2 would take this pile again, and again) */
+        uint32_t bag = c->r[17] + 0xC0u;
+        int m = 8, from = (int)((e - bag) / 6);
+        while (m > 0 && !MEM_R16(bag + (uint32_t)(m - 1) * 6)) m--;
+        if (from >= 0 && from < m - 1) {
+            uint16_t keep[3];
+            for (uint32_t j = 0; j < 3; j++) keep[j] = (uint16_t)MEM_R16(e + j * 2);
+            for (int i = from; i < m - 1; i++)
+                for (uint32_t j = 0; j < 6; j += 2)
+                    MEM_W16(bag + (uint32_t)i * 6 + j, MEM_R16(bag + (uint32_t)(i + 1) * 6 + j));
+            for (uint32_t j = 0; j < 3; j++) MEM_W16(bag + (uint32_t)(m - 1) * 6 + j * 2, keep[j]);
+        }
+    }
     return (uint32_t)-8;
 }
 
