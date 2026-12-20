@@ -722,6 +722,10 @@ MODULE_SITE_HOOKS['GF_FARM'].update({
     0x800FE9E0: 'R[2] = friend_next_wrap(R[2]);',
     0x800FEAB0: 'R[2] = friend_prev_wrap(R[2]);',
     0x800FC2D4: 'R[3] = friend_page(c, R[3]);'})
+# Gifts worth no friendship not taken (giftback, runtime/giftback.c): a talk script has asked how much
+# its villager likes the item in hand (800E8C14, stored by 800E8CE4), and a Harvest Sprite the same
+# (8010DE68, v1 at 8010DF10: s0 one was given today, s1 the sprite, s4 the item)
+MODULE_SITE_HOOKS['GF_FARM'].update({0x800E8CE4: 'gift_liked();', 0x8010DF10: 'R[3] = gift_sprite(R[3], R[16] != 0, R[17], (int16_t)R[20]);'})
 # Birthdays on the calendar (birthdays, runtime/friends.c): the hearts after the calendar's cursor
 # is drawn (800FA4F4 called from 800FA1B0), the names when its day's events are shown (8002261C
 # called from 800FA4C0) and once that text is loaded (80022A94, below)
@@ -744,7 +748,7 @@ MODULE_ENTRY_HOOKS['GF_FARM'][0x801105C8] = 'sprite_pick_from(c);'  # a sprite p
 MODULE_ENTRY_HOOKS['GF_FARM'][0x80110658] = 'if (sprite_pick_bed(c)) return;'  # ... the nearest
 MODULE_ENTRY_HOOKS['GF_FARM'][0x801103E8] = 'sprite_face_bed(c);'  # a sprite waters the bed ahead ...
 MODULE_ENTRY_HOOKS['GF_FARM'][0x8011031C] = 'sprite_face_bed(c);'  # ... or harvests it: facing it
-SITE_HOOKS[0x80022A94] = 'sprite_text_loaded(); build_text_loaded(); birthday_text_loaded(); outfit_text_loaded(); fridge_text_loaded(); shipbin_text_loaded(); shop_count_text_loaded();'
+SITE_HOOKS[0x80022A94] = 'sprite_text_loaded(); build_text_loaded(); birthday_text_loaded(); outfit_text_loaded(); gift_text_loaded(); fridge_text_loaded(); shipbin_text_loaded(); shop_count_text_loaded();'
 ENTRY_HOOKS[0x80022B98] = 'sprite_text_tick(c); outfit_text_tick(c);'
 SITE_HOOKS[0x80022CDC] = 'sprite_menu_answered(c, R[4]); build_menu_answered(R[4]); outfit_menu_answered(c, R[4]);'   # a menu's answer, just stored at gp+836
 # The carpenter's building order (buildorder, runtime/buildorder.c; site hooks run after their
@@ -846,6 +850,9 @@ MODULE_SITE_HOOKS['GF_FARM'].update({0x800CB674: 'R[2] = bag_stack_full(c, R[2])
                                      0x800C8F44: 'bag_stack_take(c);',
                                      0x800F89EC: 'R[2] = bag_stack_menu_number(R[2], R[18]);',
                                      0x800FB5BC: 'R[2] = bag_stack_window_number(R[2], R[18]);'})
+# The item in the hands swapped with the rucksack's when R2 finds it full (swapitem, runtime/fixes.c):
+# entry of 800CB618, which R2 calls (800C8F14) to put the hands' item away
+MODULE_ENTRY_HOOKS['GF_FARM'][0x800CB618] = 'if (item_swap(c)) return;'
 # The egg's quality on its picture (eggmarks, runtime/marks.c; site hooks run after their
 # instruction): a place of the storage menus right after its picture (800F8974) and one of the
 # rucksack's window (800FB5B0)

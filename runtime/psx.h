@@ -308,6 +308,7 @@ typedef struct {
     int  bagstack;              /* the items pile up to 99 in a place of the rucksack (fixes.c) */
     int  shipopen;              /* X opens the shipping bin: take back what went in today (shipbin.c) */
     int  festivalwool;          /* the Harvest Sprites leave the sheep's wool before the Sheep Festival (sprites.c) */
+    int  swapitem;              /* R2 with an item in the hands and a full rucksack swaps it for the next one (fixes.c) */
     int  pileamount;            /* the storage menus ask how many of a pile go (fixes.c, with bagstack) */
     int  hardmode;              /* tools cost more stamina, slower rest, dearer shops, cheaper shipping (hard.c) */
     int  bigfridge;             /* TV Shopping sells a big fridge: 64 more places (fridge.c) */
@@ -329,6 +330,7 @@ typedef struct {
     int  horsetown;             /* the grown horse can be ridden out of the farm (horse.c) */
     int  eggmarks;              /* a badge with the egg's quality on its picture in the menus (marks.c) */
     int  outfitshop;            /* Anna sells outfits: the overalls in other colours (outfit.c) */
+    int  giftback;              /* a gift worth no friendship is not taken (giftback.c) */
     int  tvmark;                /* a TV over the TV on Saturdays until TV Shopping is watched (marks.c) */
     int  mailmark;              /* an envelope over the mailbox while a letter waits (marks.c) */
     int  randomnames;           /* Select on the naming screen fills in a random name (names.c) */

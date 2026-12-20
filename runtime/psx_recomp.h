@@ -291,6 +291,9 @@ void stamina_glyph_others(int on);               /* fixes.c: the port's own lett
 void birthday_marks(CPU *c);                     /* friends.c: birthdays on the calendar */
 void birthday_text_asked(CPU *c);
 void birthday_text_loaded(void);
+void gift_liked(void);                                  /* gifts worth nothing not taken (giftback.c) */
+uint32_t gift_sprite(uint32_t like, int today, uint32_t sprite, int item);
+void gift_text_loaded(void);
 void hud_fade_anchor(int x, int y, int kind);     /* fixes.c: the clock see-through over the farmer */
 void hud_fade(CPU *c, uint32_t flag);
 void clock_begin(CPU *c);
@@ -400,6 +403,7 @@ uint32_t egg_reach(uint32_t half, uint32_t item);       /* eggs picked up from w
 uint32_t bag_stack_full(CPU *c, uint32_t last);        /* piles in the rucksack (bagstack) */
 uint32_t bag_stack_put(CPU *c, uint32_t places);
 void bag_stack_take(CPU *c);
+int item_swap(CPU *c);                                  /* R2 with a full rucksack swaps the item in hand (swapitem) */
 int bag_stack_move(CPU *c);
 uint32_t bag_stack_menu_number(uint32_t kind, uint32_t e);
 int bag_stack_window(CPU *c);
