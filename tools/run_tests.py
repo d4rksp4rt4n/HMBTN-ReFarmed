@@ -20,6 +20,7 @@ else:
 # test -> runtime sources it needs (None = the whole runtime except main + frontend)
 TESTS = {
     'gte_test': ['gte.c'],
+    'edgefill_test': ['mapgen.c', 'gte.c'],      # includes edgefill.c itself
     'gpu_test': ['gpu.c', 'gpu_replay.c', 'gpu_replay2.c', 'gpu_replay3.c',
                  'gpu_band1.c', 'gpu_band2.c', 'gpu_band3.c', 'gpu_band4.c', 'gpu_view2.c',
                  'gpu_view2_band1.c', 'gpu_view2_band2.c', 'gpu_view2_band3.c', 'gpu_view2_band4.c',
