@@ -188,6 +188,7 @@ void machine_parts(MachineAdd add) {
     add("held_call", &g_held_call, sizeof g_held_call);
     add("item_call", &g_item_call, sizeof g_item_call);
     add("menu_tile", &g_menu_tile, sizeof g_menu_tile);
+    horse_machine(add);
 }
 
 /* before the boot: the second machine starts from the state the first boots from */

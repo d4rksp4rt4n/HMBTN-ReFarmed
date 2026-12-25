@@ -426,7 +426,7 @@ SITE_HOOKS = {0x8001E02C: '{ int k_ = R[4] == 0x80128B88u ? (p2_drawing() ? 3 : 
               0x8002249C: 'g_menu_tile = 96;',
               0x800224A0: 'g_menu_tile = 0;'}
 ENTRY_HOOKS = {0x80016280: 'SPRITE_BEGIN(MEM_R16(R[29] + 24u), MEM_R16(R[29] + 28u));',
-               0x800165D8: 'SPRITE_BEGIN(MEM_R16(R[29] + 20u), MEM_R16(R[29] + 24u));',
+               0x800165D8: 'horse_draw(c); SPRITE_BEGIN(MEM_R16(R[29] + 20u), MEM_R16(R[29] + 24u));',
                0x80016C08: 'SPRITE_BEGIN(R[7], MEM_R16(R[29] + 16u));'}
 # Widescreen HUD: the routines that build the windows (800153BC background, 8001530C border
 # lines, 8001526C corner pixels), text (80019070, one glyph) and portraits (80019E80) tag what they
@@ -827,7 +827,7 @@ MODULE_ENTRY_HOOKS['GF_FARM'][0x800D2764] = 'dog_whistled(c);'
 MODULE_ENTRY_HOOKS['GF_FARM'][0x800D2710] = 'dog_follow_tick(c);'
 # The horse goes to town (horsetown, runtime/horse.c; site hooks run after their instruction): the
 # area's start of the horse (entry of 8010B67C, its area kind loaded at 8010B6B4), his pictures'
-# (800BD238, the kind loaded at 800BD264; outside the farm moved to free VRAM at its end, 800BD338), riding out of an area (the way's +2 loaded at
+# (800BD238, the kind loaded at 800BD264; outside the farm kept by horse.c at its end, 800BD338, and sent as he is drawn, 800165D8), riding out of an area (the way's +2 loaded at
 # 800CDA9C, a1 the way), getting off (entry of 800CF314), his frame (what he does ends before
 # 8010B528's flags; entries of 8010B8DC, a new thing to do, and 8010B198, his steps) and the new
 # day's (800DDF7C)
