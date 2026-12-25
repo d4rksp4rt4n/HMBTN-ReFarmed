@@ -214,6 +214,7 @@ void spu_machine(MachineAdd add);
 void quick_machine(MachineAdd add);
 void cheats_machine(MachineAdd add);
 void p2_machine(MachineAdd add);
+void horse_machine(MachineAdd add);  /* horse.c */
 extern int g_split;                 /* the farmers in different places: farmer 2 through a door gets the second machine */
 extern int g_machine_probe;         /* machine_hold: a question run with everything put back after (no events) */
 extern int g_spu_effects_only;      /* spu.c: the music not heard (the second machine's sound, the farmers apart) */

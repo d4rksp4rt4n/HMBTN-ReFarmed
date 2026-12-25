@@ -16,7 +16,8 @@
  * screen or a card file is open) and the BIOS's native jump buffer.
  *
  * The file: a header, the list of parts (name, size), the parts. It loads only into a build with
- * the same parts (their sizes change when the runtime's do).
+ * the same parts (their sizes change when the runtime's do); the horse's (horse.c) may be missing
+ * from an older file: they are 0 then.
  *
  * --savestate-test N:K (testing): saves at frame N (to states/test.state), runs K frames and keeps
  * everything, loads the state from the file, runs the same K frames again (with the same --input)
@@ -27,6 +28,7 @@
 #include "overlay.h"
 void marks_state_loaded(void);  /* marks.c */
 void gift_state_loaded(void);   /* giftback.c */
+int horse_state_older(int loaded);      /* horse.c */
 #include <time.h>
 #include <sys/stat.h>
 #ifdef _WIN32
@@ -77,6 +79,7 @@ typedef struct { char name[32]; uint32_t n; } Entry;
 
 static int want = -1, want_load;        /* the slot asked for (-1: none), a load */
 static uint64_t asked_at;
+static int older;                       /* the state read has not the horse's parts */
 static uint8_t *buf;                    /* a state: read from the file, or made at the hook */
 static int status = SS_NONE, status_slot;
 static unsigned serial;
@@ -190,13 +193,21 @@ static int read_state(int s, Head *h) {
     if (!f) return SS_EMPTY;
     int st = SS_NONE;
     if (!read_head(f, h)) st = SS_ERROR;
-    else if (h->nparts != (uint32_t)nparts || (h->lang >= 0 && h->lang != g_game_lang)) st = SS_OTHER;
+    else if (h->nparts > (uint32_t)nparts || (h->lang >= 0 && h->lang != g_game_lang)) st = SS_OTHER;
+    older = st == SS_NONE && h->nparts != (uint32_t)nparts;     /* without the horse's */
+    uint32_t n = 0;
     for (int i = 0; i < nparts && st == SS_NONE; i++) {
+        if (older && !strncmp(part[i].name, "horse_", 6)) continue;
         Entry e;
-        if (fread(&e, sizeof e, 1, f) != 1) st = SS_ERROR;
+        if (++n > h->nparts) st = SS_OTHER;
+        else if (fread(&e, sizeof e, 1, f) != 1) st = SS_ERROR;
         else if (strncmp(e.name, part[i].name, sizeof e.name) || e.n != part[i].n) st = SS_OTHER;
     }
-    if (st == SS_NONE && fread(buf, 1, total, f) != total) st = SS_ERROR;
+    if (st == SS_NONE && n != h->nparts) st = SS_OTHER;
+    for (int i = 0; i < nparts && st == SS_NONE; i++) {
+        if (older && !strncmp(part[i].name, "horse_", 6)) memset(buf + part[i].off, 0, part[i].n);
+        else if (fread(buf + part[i].off, 1, part[i].n, f) != part[i].n) st = SS_ERROR;
+    }
     fclose(f);
     for (int i = 0; i < nparts && st == SS_NONE && h->lang < 0; i++)
         if (part[i].p == (void *)g_ram && memcmp(buf + part[i].off + CODE_LO, g_ram + CODE_LO, CODE_HI - CODE_LO))
@@ -320,7 +331,9 @@ void savestate_point(CPU *c) {
     }
     if (want < 0) return;
     if (want_load) {
+        if (older && !horse_state_older(0)) return;     /* the game is still starting */
         unsnap(buf);
+        if (older) horse_state_older(1);
         marks_state_loaded();
         gift_state_loaded();
         done(SS_LOADED);

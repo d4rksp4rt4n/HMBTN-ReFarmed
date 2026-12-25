@@ -27,10 +27,14 @@
  * His pictures go to VRAM 576-703 x 0-254 (the farm keeps it for him; the rects are in the table
  * his file puts at 8007AFF8: +16 / +20 the start and end of 8-byte x, y, w, h). The town's and the
  * mountain's own pictures are there, so outside the farm and the stable what was there is kept
- * (800BD264, before he is loaded) and put back after (800BD338), and he goes where VRAM is free
- * there: 576-639 to 768-831 of the lower half (no one uses it), y + 256; 640-703 (the town's
- * people are in 640-703 of the lower half) rect by rect into 768-895 of the upper half, rows 0-243
- * (palettes below); his palette to 768,511. The table's rects follow. */
+ * (800BD264, before he is loaded) and put back after (800BD338). There is no room for his 43
+ * pictures anywhere else: the villagers come to 640-831 of the lower half (some after he is
+ * loaded), the menu's background, the areas and the HUD to 768-895 of the upper half. So they are
+ * kept here, and each time he is drawn (800165D8) the one of his frame (every frame is one picture,
+ * 16 x 64 at most) and his palette go to a place of the screen being built, 928-959 x 120-184, that
+ * nothing else uses (logged at the GPU over recorded sessions of play, all the outdoor areas, the
+ * menus and talks among them; farmer 2 has 960-1023 x 0-159). The Japanese build's font takes that
+ * place and there is no other, so there the horse stays on the farm. */
 #include "psx.h"
 #include "psx_recomp.h"
 #include "gpu.h"
@@ -67,15 +71,16 @@
 #define RUN_MAX 300                 /* frames of coming to the whistle */
 #define STABLE_X 460
 #define STABLE_Z 600
-#define PICS_TABLE 0x8007AFF8u      /* his file's table: +16 / +20 the start / end of the rects */
 #define PICS_X 576
 #define PICS_W 128
 #define PICS_H 256
-#define PICS_SPLIT 640              /* 576-639 goes to 768 (lower half), 640-703 is packed */
-#define PICS_TO_A 768
-#define PICS_TO_Y 256
-#define PACK_H 244                  /* 768-895 of the upper half: palettes from row 244 on */
-#define PACK_END 896
+#define PIC_W 16                    /* a picture of his, at most */
+#define PIC_H 64
+#define SHOWN_X 928                 /* the picture drawn, one place per screen side by side, its palette under it */
+#define SHOWN_Y 120
+#define BUFFER 0x8005E3A4u          /* which of the two screens is being built (0 / 1) */
+#define SPRITE (HORSE + 120)        /* his sprite: +28 the rects, +32 / +36 the pictures' parts, +40 / +44 the frames */
+#define JAPANESE 5                  /* g_game_lang */
 
 static const uint8_t OUTDOOR[] = { 8, 12, 13, 14, 15, 20, 26, 29, 34, 39, 42, 44, 48, 52 };
 
@@ -109,6 +114,7 @@ static int area_ok(void) {
     if (kind == STABLE_KIND) return 1;
     if (MEM_R16(rec + 8) & INDOOR || MEM_R32(rec + 4) >= FIRST_MAP + MAPS) return 0;
     if (kind == FARM_KIND) return 1;
+    if (g_game_lang == JAPANESE) return 0;
     for (size_t k = 0; k < sizeof OUTDOOR; k++) if (kind == OUTDOOR[k]) return 1;
     return 0;
 }
@@ -146,6 +152,18 @@ uint32_t horse_area_kind(uint32_t kind) {
 
 static uint16_t kept[PICS_H][PICS_W];   /* the area's own pictures where his go */
 static int keeping;
+static uint16_t his[PICS_H][PICS_W];    /* his pictures, while he is out */
+static int pics_out;                    /* 1: he is out; 2: a state of 1.21 (horse_state_older) */
+
+/* a save state's (and the second machine's) */
+void horse_machine(MachineAdd add) {
+    add("horse_out", &pics_out, sizeof pics_out);
+    add("horse_pics", his, sizeof his);
+}
+
+static const uint16_t *vram(void) {
+    return g_gpu_route == 2 ? view2_gpu_vram() : gpu_vram();
+}
 
 static void send_rect(int x, int y, int w, int h, const uint16_t *px, int stride) {
     gpu_write_gp0(0xA0000000u);
@@ -163,76 +181,74 @@ static void send_rect(int x, int y, int w, int h, const uint16_t *px, int stride
     if (half) gpu_write_gp0(word);
 }
 
+/* A state from before his pictures were kept here (1.21), made with him out, has them over the
+ * menu's background and the HUD (832-895 x 0-154), which the game loads only once, at its start:
+ * that part stays as it is now (loaded 0: before the state is loaded, 1: after). 0: not there yet.
+ * Until the next area his table says 768-860 for his pictures: those of 832-895 are kept in his */
+#define FIXED_X 832
+#define FIXED_W 64
+#define FIXED_H 155
+int horse_state_older(int loaded) {
+    static uint16_t fixed[FIXED_H][FIXED_W];
+    if (loaded) {
+        for (int r = 0; r < PICS_H; r++) memcpy(his[r], gpu_vram() + r * 1024 + FIXED_X, FIXED_W * 2);
+        pics_out = 2;
+        send_rect(FIXED_X, 0, FIXED_W, FIXED_H, &fixed[0][0], FIXED_W);
+        return 1;
+    }
+    for (int r = 0; r < FIXED_H; r++) memcpy(fixed[r], gpu_vram() + r * 1024 + FIXED_X, sizeof fixed[r]);
+    return memcmp(fixed[0], fixed[0] + 1, sizeof fixed - 2) != 0;      /* all one colour: not loaded */
+}
+
 /* 800BD238's area kind (v1 just loaded, 800BD264): his pictures are loaded where he may be, and
  * outside the farm the area's own pictures where his go are kept */
 uint32_t horse_pictures_kind(uint32_t kind) {
-    keeping = 0;
+    keeping = pics_out = 0;
     if (!g_cfg.horsetown || kind == FARM_KIND || kind == STABLE_KIND || !area_ok()) return kind;
-    const uint16_t *v = gpu_vram();
+    const uint16_t *v = vram();
     for (int r = 0; r < PICS_H; r++) memcpy(kept[r], v + r * 1024 + PICS_X, sizeof kept[r]);
     keeping = 1;
     return FARM_KIND;
 }
 
-/* where one of his rects goes: 576-639 keeps its place in 768-831 of the lower half; the rest
- * (640-703) is put in columns, the tallest first, in 768-895 of the upper half above its palette
- * rows; the palette (one row) in the lower half's last row */
-typedef struct { int x, y, w, h, to_x, to_y; } Pic;
-
-static int place(Pic *p, int n) {
-    int order[64], k, m = 0;
-    for (k = 0; k < n; k++) {
-        if (p[k].h == 1 && !(p[k].w & 15)) { p[k].to_x = PICS_TO_A; p[k].to_y = 511; continue; }
-        if (p[k].x < PICS_SPLIT) { p[k].to_x = p[k].x + PICS_TO_A - PICS_X; p[k].to_y = p[k].y + PICS_TO_Y; continue; }
-        int at = m++;
-        while (at > 0 && p[order[at - 1]].h < p[k].h) { order[at] = order[at - 1]; at--; }
-        order[at] = k;
-    }
-    int page = PICS_TO_A, cx = page, cy = 0, cw = 0;
-    for (k = 0; k < m; k++) {
-        Pic *q = &p[order[k]];
-        if (cy + q->h > PACK_H) { cx += cw; cy = 0; cw = 0; }
-        if (cx + q->w > page + 64) {
-            page += 64;
-            if (page >= PACK_END) return 0;
-            cx = page; cy = 0; cw = 0;
-        }
-        q->to_x = cx;
-        q->to_y = cy;
-        cy += q->h;
-        if (q->w > cw) cw = q->w;
-    }
-    return 1;
-}
-
-/* 800BD238's end (800BD338): his pictures, loaded where the area's were, go where the town and
- * the mountain have nothing */
+/* 800BD238's end (800BD338): his pictures, loaded where the area's were, are kept here and the
+ * area's put back */
 void horse_pictures_moved(void) {
     if (!keeping) return;
     keeping = 0;
-    static uint16_t his[PICS_H][PICS_W];
-    const uint16_t *v = gpu_vram();
+    const uint16_t *v = vram();
     for (int r = 0; r < PICS_H; r++) memcpy(his[r], v + r * 1024 + PICS_X, sizeof his[r]);
     send_rect(PICS_X, 0, PICS_W, PICS_H, &kept[0][0], PICS_W);
-    uint32_t from = MEM_R32(PICS_TABLE + 16), to = MEM_R32(PICS_TABLE + 20);
-    if (from >= to || to > 2592) return;
-    Pic pic[64];
-    uint32_t at[64];
-    int n = 0;
-    for (uint32_t o = from; o + 8 <= to && n < 64; o += 8) {
-        Pic q = { (int16_t)MEM_R16(PICS_TABLE + o), (int16_t)MEM_R16(PICS_TABLE + o + 2),
-                  (int16_t)MEM_R16(PICS_TABLE + o + 4), (int16_t)MEM_R16(PICS_TABLE + o + 6), 0, 0 };
-        if (q.x < PICS_X || q.y < 0 || q.w <= 0 || q.h <= 0 || q.x + q.w > PICS_X + PICS_W ||
-            q.y + q.h > PICS_H || (q.x < PICS_SPLIT && q.x + q.w > PICS_SPLIT)) continue;
-        at[n] = o;
-        pic[n++] = q;
-    }
-    if (!place(pic, n)) return;
-    for (int k = 0; k < n; k++) {
-        send_rect(pic[k].to_x, pic[k].to_y, pic[k].w, pic[k].h, &his[pic[k].y][pic[k].x - PICS_X], PICS_W);
-        MEM_W16(PICS_TABLE + at[k], (uint16_t)pic[k].to_x);
-        MEM_W16(PICS_TABLE + at[k] + 2, (uint16_t)pic[k].to_y);
-    }
+    pics_out = 1;
+}
+
+/* rect n of his table: 0 if it is not in his pictures or larger than w x h */
+static int his_rect(uint32_t n, int w, int h, int *r) {
+    uint32_t at = MEM_R32(SPRITE + 28) + n * 8;
+    for (uint32_t k = 0; k < 4; k++) r[k] = (int16_t)MEM_R16(at + k * 2);
+    r[0] -= pics_out == 2 ? FIXED_X : PICS_X;
+    return r[0] >= 0 && r[1] >= 0 && r[2] > 0 && r[3] > 0 && r[2] <= w && r[3] <= h &&
+           r[0] + r[2] <= PICS_W && r[1] + r[3] <= PICS_H;
+}
+
+/* entry of 800165D8, the sprite builder (a2 the sprite, a3 what it does, sp+16 its frame; sp+44 /
+ * +48 and sp+52 / +56: where in VRAM its picture and palette are, -1 as its table says) */
+void horse_draw(CPU *c) {
+    if (!pics_out || c->r[6] != SPRITE) return;
+    uint32_t sp = c->r[29], does = MEM_R32(SPRITE + 40) + (c->r[7] & 0xFFu) * 4;
+    uint32_t id = MEM_R16(MEM_R32(SPRITE + 44) + MEM_R16(does + 2) + MEM_R8(sp + 16) * 10u);
+    if (id > 0xFFFDu) return;                       /* nothing shown */
+    uint32_t parts = MEM_R32(SPRITE + 32) + id * 4, part = MEM_R32(SPRITE + 36) + MEM_R16(parts + 2);
+    int p[4], pal[4], x = SHOWN_X + (int)(MEM_R32(BUFFER) & 1) * PIC_W;
+    if (MEM_R16(parts) != 1 || !his_rect(MEM_R16(part), PIC_W, PIC_H, p) ||
+        (pics_out == 1 && !his_rect(MEM_R16(part + 2), 16, 1, pal))) return;
+    send_rect(x, SHOWN_Y, p[2], p[3], &his[p[1]][p[0]], PICS_W);
+    MEM_W16(sp + 44, (uint32_t)x);
+    MEM_W16(sp + 48, SHOWN_Y);
+    if (pics_out == 2) return;                      /* his palette is where his table says */
+    send_rect(x, SHOWN_Y + PIC_H, pal[2], 1, &his[pal[1]][pal[0]], PICS_W);
+    MEM_W16(sp + 52, (uint32_t)x);
+    MEM_W16(sp + 56, SHOWN_Y + PIC_H);
 }
 
 /* the way out's map (v0 = its +2 just loaded, 800CDA9C; a1 its record), riding: 0 lets him out */
