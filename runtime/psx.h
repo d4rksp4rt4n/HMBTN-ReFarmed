@@ -299,6 +299,8 @@ typedef struct {
     int  skipscenes;            /* holding START in a cutscene runs it at full speed */
     int  textspeed;             /* characters typed per step of the text printer (1 = original) */
     int  overclock;             /* CPU speed in percent of the console's (100 = original) */
+    int  autofish;              /* a shortcut holds Square until a fish bites */
+    int  autorecast;            /* with autofish: cast again after a catch */
     int  emptybag;              /* R1 / R2 do nothing with no tool / item to switch to */
     int  earlycabinet;          /* the first house's pile of boxes opens the cabinet (fixes.c) */
     int  cropwalk;              /* the player walks through planted crops (fixes.c) */

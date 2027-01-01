@@ -120,6 +120,8 @@ OPTIONS = [
     ('game', 'behaviour', 'emptybag', 'bool'),
     ('game', 'behaviour', 'record', 'bool'),
     # mods: changes to how the original game plays (off by default; online, the host's count)
+    ('mods', 'behaviour', 'autofish', 'bool'),
+    ('mods', 'behaviour', 'autorecast', 'bool'),
     ('mods', 'behaviour', 'earlycabinet', 'bool'),
     ('mods', 'behaviour', 'cropwalk', 'bool'),
     ('mods', 'behaviour', 'staminabar', 'bool'),
@@ -194,7 +196,7 @@ OPTION_GROUPS = {
              ('g_card', False, ['autoslot', 'fastcard']),
              ('g_extras', False, ['emptybag', 'record'])],
     'mods': [('g_hud', False, ['staminabar', 'clock24', 'clockspeed', 'clockminutes', 'animalmarks', 'mailmark', 'tvmark', 'eggmarks', 'friendpage', 'petstats', 'birthdays']),
-             ('g_farm', False, ['cropwalk', 'buildorder', 'sturdygreenhouse', 'biggreenhouse']),
+             ('g_farm', False, ['autofish', 'autorecast', 'cropwalk', 'buildorder', 'sturdygreenhouse', 'biggreenhouse']),
              ('g_animals', False, ['bellherd', 'runthrough', 'nowilddog', 'dogfollow', 'festivalwool', 'horsetown', 'spritehire', 'spritespeed', 'spriteskill']),
              ('g_daily', False, ['earlycabinet', 'bulkfood', 'shopcount', 'bagstack', 'pileamount', 'doorreach', 'eggreach', 'shipopen', 'randomnames', 'outfitshop', 'bigfridge', 'queenbed', 'giftback', 'swapitem'])],
     'hard': [('g_hard', False, ['hardmode'])],
@@ -411,6 +413,8 @@ TEXT = {
         'fastforward': ('Fast-forward with Tab / L3', 'Hold Tab (or L3 on the controller) to run the game at full speed.'),
         'overclock': ('Processor speed', 'In percent: 100 = the original PlayStation (slows down in busy '
                       'scenes), 200 = no slowdowns.'),
+        'autofish': ('Auto fishing', 'Press F or click the right stick: holds Square and lets go when a fish bites.'),
+        'autorecast': ('Cast again', 'With auto fishing: casts again after each catch. Moving stops it.'),
         'emptybag': ('Empty rucksack: R1 / R2 do nothing', 'So running doesn\'t stop when you press them by '
                      'accident.'),
         'earlycabinet': ('Cabinet in the first house', 'The pile of boxes opens the cabinet, before the house '
@@ -568,6 +572,8 @@ TEXT = {
         'fastforward': ('Acelerar com Tab / L3', 'Segure Tab (ou L3 no controle) para o jogo rodar em velocidade máxima.'),
         'overclock': ('Velocidade do processador', 'Em porcentagem: 100 = o PlayStation original (fica lento em '
                       'cenas cheias), 200 = sem lentidão.'),
+        'autofish': ('Pesca automática', 'Aperte F ou clique o analógico direito: segura o Quadrado e solta quando o peixe fisga.'),
+        'autorecast': ('Relançar vara', 'Com a pesca automática: lança de novo depois de cada peixe. Andar interrompe.'),
         'emptybag': ('Mochila vazia: R1 / R2 não fazem nada', 'Para não parar de correr ao apertar sem querer.'),
         'earlycabinet': ('Armário na primeira casa', 'A pilha de caixas abre o armário antes de a casa ser '
                          'ampliada.'),
@@ -727,6 +733,8 @@ TEXT = {
         'fastforward': ('Acelerar con Tab / L3', 'Mantén Tab (o L3 en el mando) para que el juego corra a velocidad máxima.'),
         'overclock': ('Velocidad del procesador', 'En porcentaje: 100 = la PlayStation original (se ralentiza en '
                       'escenas cargadas), 200 = sin ralentizaciones.'),
+        'autofish': ('Pesca automática', 'Pulsa F o el stick derecho: mantiene Cuadrado y lo suelta cuando pica un pez.'),
+        'autorecast': ('Volver a lanzar', 'Con la pesca automática: lanza de nuevo tras cada captura. Moverse lo detiene.'),
         'emptybag': ('Mochila vacía: R1 / R2 no hacen nada', 'Para no dejar de correr si los pulsas sin querer.'),
         'earlycabinet': ('Armario en la primera casa', 'La pila de cajas abre el armario antes de ampliar la '
                          'casa.'),

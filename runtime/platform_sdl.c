@@ -1096,6 +1096,89 @@ static void update_rumble(void) {
     last_lo = lo; last_hi = hi; refresh = 0;
 }
 
+/* autofish: fishing is holding Square and letting go when the fish bites.  F (keyboard) or a click of
+ * the right stick makes the port hold Square; the large motor (sio.c; dualshock = 2, the default) is
+ * the bite and lets it go.  The shortcut again, or Square pressed by hand, cancels.  The tool that had
+ * a bite is the rod: from then on Square alone starts it.  The catch is then put away with R2, the
+ * game's own button (pressed until the hands are empty; 9 places, so a full rucksack ends as it was) */
+static uint16_t autofish(uint16_t pad) {
+    static int holding, release, was_key, was_on, was_square;
+    static int stow, wait, taps;        /* stow: frames left to put the catch away */
+    static uint16_t rod;                /* learnt at the first bite */
+    /* autorecast: after a catch, cast again.  recast: frames of free hands still to wait (0 = off) */
+    static int recast;
+    static uint16_t was_pad;
+    uint16_t pressed = pad & (uint16_t)~was_pad;
+    was_pad = pad;
+    uint16_t stop = PAD_UP | PAD_DOWN | PAD_LEFT | PAD_RIGHT | PAD_CIRCLE | PAD_TRIANGLE | PAD_START |
+                    PAD_SELECT | PAD_R1;
+    int tired = MEM_R16(0x80071A12u) < 5;       /* the player's stamina: never fish till fainting */
+    uint16_t tool = MEM_R16(0x80071A84u), item = MEM_R16(0x80071A8Au);     /* in the hands, 0 = none */
+    int key = SDL_GetKeyboardState(NULL)[SDL_SCANCODE_F] != 0;
+    for (int p = 0; p < MAX_PADS; p++)
+        if (pads[p] && SDL_GameControllerGetButton(pads[p], SDL_CONTROLLER_BUTTON_RIGHTSTICK)) key = 1;
+    int on = g_pad_motor[0][1] != 0, square = (pad & PAD_SQUARE) != 0;
+    if (recast && ((pressed & stop) || (key && !was_key) || square)) {
+        recast = 0;                 /* the player takes over */
+        LOGI("autofish: recast stopped");
+    }
+    if (!g_cfg.autofish || overlay_open()) holding = 0, recast = 0;
+    else if (key && !was_key) {
+        holding = !holding;
+        release = 0;
+        LOGI("autofish: %s", holding ? "holding Square" : "cancelled");
+    } else if (holding && square && !was_square) {
+        holding = 0;
+    } else if (!holding && rod && tool == rod && !item && square && !was_square) {
+        holding = 1;
+        release = 0;
+        stow = 0;
+        LOGI("autofish: holding Square (rod in hand)");
+    } else if (holding && on && !was_on && !release) {
+        release = 4;            /* a few frames to react, then let go */
+        LOGI("autofish: bite (large motor %02X)", g_pad_motor[0][1]);
+        rod = tool;
+        LOGI("autofish: rod is tool %u", rod);
+        if (!item) { stow = 1200; wait = 90; taps = 0; }
+        recast = g_cfg.autorecast ? 240 : 0;
+    }
+    was_key = key;
+    was_on = on;
+    was_square = square;
+    if (holding && release && !--release) holding = 0;
+    if (recast && !holding) {
+        if (pressed & PAD_CROSS) recast = 240;          /* a message closed: wait again */
+        else if (item) recast = recast < 150 ? 150 : recast;
+        else if (!--recast) {
+            if (tool != rod || tired) LOGI("autofish: no recast (%s)", tired ? "tired" : "rod not in hand");
+            else {
+                holding = 1;
+                release = 0;
+                stow = 0;
+                LOGI("autofish: recasting");
+            }
+        }
+    }
+    if (holding) return pad | PAD_SQUARE;
+    if (!g_cfg.autofish || overlay_open()) stow = 0, recast = 0;
+    if (stow) {
+        stow--;
+        if (!item) {
+            if (taps) stow = 0;                 /* put away */
+        } else if (wait) {
+            wait--;
+        } else if (taps >= 9) {
+            stow = recast = 0;                  /* the rucksack is full */
+        } else {
+            wait = 45;
+            taps++;
+            LOGI("autofish: putting item %u away (R2, try %d)", item, taps);
+        }
+        if (item && taps && wait > 40) pad |= PAD_R2;
+    }
+    return pad;
+}
+
 static double t_upload, t_present;
 static int t_n;
 
@@ -1836,6 +1919,7 @@ void platform_frame(void) {
         { int changed; netplay_status(&changed); if (changed) update_title(); }
         record_frame((int)frame, g_pad_buttons[0]);
         g_pad_buttons[0] = quick_skip(g_pad_buttons[0]);   /* after recording: replays skip alike */
+        if (!netplay_role()) g_pad_buttons[0] = autofish(g_pad_buttons[0]);   /* not online: would desync */
         { static int shown_bank; if (memcard_bank() != shown_bank) { shown_bank = memcard_bank(); update_title(); } }
         /* wait until this VBlank is due, then show its picture: the pictures come at even intervals
          * however the game's work is spread over its VBlanks (drawing a frame can take longer than
