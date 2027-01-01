@@ -296,6 +296,8 @@ static void set_option(const char *key, const char *val) {
     else if (!strcmp(key, "skipscenes")) g_cfg.skipscenes = atoi(val);
     else if (!strcmp(key, "textspeed")) g_cfg.textspeed = atoi(val);
     else if (!strcmp(key, "overclock")) g_cfg.overclock = atoi(val);
+    else if (!strcmp(key, "autofish")) g_cfg.autofish = atoi(val);
+    else if (!strcmp(key, "autorecast")) g_cfg.autorecast = atoi(val);
     else if (!strcmp(key, "emptybag")) g_cfg.emptybag = atoi(val);
     else if (!strcmp(key, "earlycabinet")) g_cfg.earlycabinet = atoi(val);
     else if (!strcmp(key, "cropwalk")) g_cfg.cropwalk = atoi(val);
